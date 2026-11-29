@@ -490,8 +490,6 @@ V5_COLUMNS = [
     ("tickets", "user_unread", "INTEGER DEFAULT 0", "INTEGER DEFAULT 0"), ("tickets", "admin_unread", "INTEGER DEFAULT 0", "INTEGER DEFAULT 0"),
     ("tickets", "last_activity", "TEXT", "TEXT"), ("tickets", "closed_at", "TEXT", "TEXT"), ("tickets", "closed_by", "TEXT", "TEXT"),
     ("ticket_messages", "image", "TEXT", "TEXT"), ("tickets", "agent_id", "INTEGER", "BIGINT"), ("tickets", "agent_name", "TEXT", "TEXT"),
-    ("payment_number_log", "admin_id", "INTEGER", "BIGINT"), ("payment_number_log", "admin_name", "TEXT", "TEXT"),
-    ("payment_number_log", "admin_role", "TEXT", "TEXT"), ("payment_number_log", "ip", "TEXT", "TEXT"),
     # @@COLUMNS
 ]
 # (name, CREATE TABLE template, [index statements], immutable?)  {ID}=primary key, {BIG}=integer ref, {NUM}=money
@@ -1152,7 +1150,7 @@ def _ctx():
     unread = notif_badges().get("*", 0) if u else 0  # same single query that feeds the per-feature badges
     return dict(csrf_token=csrf(), u=u, site=(setting("site_name") or SITE)[:60], unread=unread, money=money, can=has_perm, nb=nb,
                 role_name=ROLES.get(u["role"], "") if u else "", tg=tg_url_active(), tg_label=tg_label(), lang=cur_lang(), rk=req_label, rdt=req_dtype, kycs=kyc_status, kycl=KYC_LABEL, ref_reward=referral_reward_amount,
-                acct_lbl=ACCT_LABEL, mcol=METHOD_COLOR, xc_ok=xc_ok, is_wd=is_wd, ptl=PAY_TYPE_LABEL, pn_manage=pn_manage_ok)
+                acct_lbl=ACCT_LABEL, mcol=METHOD_COLOR, xc_ok=xc_ok, is_wd=is_wd, ptl=PAY_TYPE_LABEL)
 
 
 CSS = """
@@ -1434,67 +1432,6 @@ body.cfm-on{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.cfm,.cfm .cfm-box{transition:none}}
 """
 
-ADMIN_CSS = r"""
-/* Admin panel only: minimal, smooth, blue-neutral theme (no gold, no cream). Served inline with the page so it never depends on cached CSS. */
-body.adm-on{--pg:#F3F6FA;--cd:#FFFFFF;--cd2:#F1F5F9;--ctx:#0F172A;--cmu:#64748B;--cln:#E2E8F0;--cbg:#F3F6FA;--b:#1E90FF;--b2:#1E90FF;--bt:#1E90FF;--glow:#1E90FF2E;--card:#FFFFFF;--tint:#F1F5F9;--fld:#F8FAFC;--bg:#F3F6FA;--tx:#0F172A;--mut:#64748B;--ln:#E2E8F0;--gsh:none;--gbc:#E2E8F0;--gic:transparent;--gcr:transparent;--gdeco:none;--aq:#0F172A;--aq2:#1E293B;--aqs:#0F172A}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) body.adm-on{--pg:#0F1623;--cd:#18212F;--cd2:#131B28;--ctx:#E8EEF7;--cmu:#8FA0B8;--cln:#26334A;--cbg:#0F1623;--b:#3B9EFF;--b2:#3B9EFF;--bt:#3B9EFF;--glow:#3B9EFF33;--card:#18212F;--tint:#131B28;--fld:#131B28;--bg:#0F1623;--tx:#E8EEF7;--mut:#8FA0B8;--ln:#26334A;--gbc:#26334A}}
-:root[data-theme=dark] body.adm-on{--pg:#0F1623;--cd:#18212F;--cd2:#131B28;--ctx:#E8EEF7;--cmu:#8FA0B8;--cln:#26334A;--cbg:#0F1623;--b:#3B9EFF;--b2:#3B9EFF;--bt:#3B9EFF;--glow:#3B9EFF33;--card:#18212F;--tint:#131B28;--fld:#131B28;--bg:#0F1623;--tx:#E8EEF7;--mut:#8FA0B8;--ln:#26334A;--gbc:#26334A}
-body.adm-on{background:var(--pg);color:var(--tx);padding-bottom:28px}
-body.adm-on main{max-width:720px;padding:12px 14px}
-body.adm-on .top{background:#1E90FF!important;color:#fff!important;box-shadow:none!important}
-body.adm-on .top .apk-btn{background:#fff!important;color:#1E90FF!important;box-shadow:none!important}
-body.adm-on .top .apk-btn i{background:#1E90FF;color:#fff;box-shadow:none}
-body.adm-on .lgsw{background:#ffffff2e;color:#fff}
-body.adm-on .adm{gap:6px;margin-bottom:10px}
-body.adm-on .adm a.t{min-height:34px;padding:0 12px;font-size:13px;font-weight:600;border-radius:10px;background:var(--cd)!important;color:var(--tx)!important;border:1px solid transparent!important;box-shadow:none}
-body.adm-on .adm a.t.on{background:var(--b)!important;color:#fff!important}
-body.adm-on .card:not(.hero),body.adm-on .uc,body.adm-on .pm,body.adm-on .pr,body.adm-on .rq-card,body.adm-on .ur-card,body.adm-on .rc,body.adm-on .mt,body.adm-on .hxc,body.adm-on .li{background:var(--cd)!important;background-image:none!important;box-shadow:none!important;border-color:transparent!important;border-radius:14px;color:var(--tx)}
-body.adm-on .hero{background:var(--b)!important;background-image:none!important;color:#fff;box-shadow:none}
-body.adm-on .card:not(.hero){padding:14px 16px;margin-bottom:10px}
-body.adm-on .uc{border-left:3px solid var(--b)!important}
-body.adm-on .uc.blocked{border-left-color:#ef4444!important}
-body.adm-on .pm{border-left:3px solid var(--mc,var(--b))!important;padding:12px 14px}
-body.adm-on .pm.hl{outline-width:1px}
-body.adm-on .card h2{font-size:18px;margin:0 0 6px;font-weight:700}
-body.adm-on .card h3{font-size:15px;font-weight:700}
-body.adm-on .k{font-size:12.5px;line-height:1.5;color:var(--mut)}
-body.adm-on a{color:inherit}
-body.adm-on .pill{background:var(--cd2);color:var(--mut)}
-body.adm-on .btn:not(.s):not(.r):not(.g):not(.w),body.adm-on button:not([class]){background:var(--b);background-image:none;color:#fff}
-body.adm-on .btn,body.adm-on button{box-shadow:none;border-radius:10px;font-weight:600}
-body.adm-on .btn.s,body.adm-on .btn.g{background:transparent!important;background-image:none!important;color:var(--tx)!important;border:1px solid var(--ln)!important}
-body.adm-on .mt i,body.adm-on .li .ic,body.adm-on .li .ic i{background:var(--cd2)!important;box-shadow:none!important}
-body.adm-on details.dt,body.adm-on details.dt>summary{background:var(--cd)!important;border-color:transparent!important;box-shadow:none!important;color:var(--tx)!important}
-body.adm-on .btn.r{background:#dc2626;background-image:none;color:#fff}
-body.adm-on .btn:active,body.adm-on button:active{box-shadow:none}
-body.adm-on .btn.sm{padding:7px 12px;font-size:13px}
-body.adm-on .uc-a{gap:8px;padding:0 14px 12px}
-body.adm-on .uc-a .btn.s,body.adm-on .pm .btn.s{min-height:36px;border-radius:10px}
-body.adm-on .qa .btn{min-height:56px;border-radius:12px}
-body.adm-on .chips button,body.adm-on .tabs button{border:1px solid transparent;background:var(--cd);color:var(--mut);font-weight:600;box-shadow:none}
-body.adm-on .chips button.on,body.adm-on .tabs button.on{background:var(--b);border-color:var(--b);color:#fff}
-body.adm-on .tabs button i{background:#ef44441f;color:#dc2626}
-body.adm-on .tabs button.on i{background:#ffffff40;color:#fff}
-body.adm-on input,body.adm-on select,body.adm-on textarea{border-radius:10px;padding:10px 12px;margin:4px 0 10px;background:var(--fld);border:1px solid var(--ln);color:var(--tx)}
-body.adm-on th{background:transparent;font-weight:600;color:var(--mut);border-bottom-color:var(--ln)}
-body.adm-on td{border-bottom-color:var(--ln)}
-body.adm-on tbody tr:hover td{background:transparent}
-body.adm-on .msg{border-radius:10px;box-shadow:none;background:var(--cd2);color:var(--tx)}
-body.adm-on .pn-c{padding:14px 16px}
-body.adm-on .pn-top{display:flex;align-items:center;gap:8px;margin-bottom:2px}
-body.adm-on .pn-m{color:var(--mc,var(--b));font-size:14px;font-weight:700}
-body.adm-on .pn-num{font-size:20px;font-weight:700;letter-spacing:.4px;margin:2px 0 6px;word-break:break-all}
-body.adm-on .pn-sel{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-body.adm-on .pn-sel select{margin-bottom:8px}
-body.adm-on .pn-act{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--ln)}
-body.adm-on .pn-act form{margin:0;flex:none;display:flex;align-items:center}
-body.adm-on .pn-act .pn-ed,body.adm-on .pn-act .pn-del{display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;width:auto;min-width:68px;height:28px;min-height:0;padding:0 11px;margin:0;font:inherit;font-size:12px;font-weight:600;line-height:1;letter-spacing:.1px;white-space:nowrap;border-radius:7px;background:transparent;background-image:none;color:var(--tx);border:1px solid var(--ln);box-shadow:none;text-decoration:none;cursor:pointer;-webkit-appearance:none;appearance:none;transition:background .15s ease,border-color .15s ease,color .15s ease}
-body.adm-on .pn-act .pn-del{color:#dc2626;border-color:#dc262644}
-body.adm-on .pn-act .pn-ed:active,body.adm-on .pn-act .pn-del:active{background:var(--cd2);transform:none;filter:none}
-@media(hover:hover){body.adm-on .pn-act .pn-ed:hover{background:var(--cd2)}body.adm-on .pn-act .pn-del:hover{background:#dc26260f;border-color:#dc262677}}
-@media(max-width:380px){body.adm-on main{padding:10px}body.adm-on .pn-num{font-size:18px}}
-"""
-
 JS = """
 var _ldT=null;
 function ldShow(){var b=document.getElementById('ld');if(!b)return;clearTimeout(_ldT);
@@ -1716,8 +1653,7 @@ if('serviceWorker' in navigator)w.addEventListener('load',function(){navigator.s
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="/assets/app.css?v={{av}}">
-{% if admcss %}<style>{{admcss|safe}}</style>
-{% endif %}<script>try{var t=localStorage.getItem('theme')||'{{dtheme}}';if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script></head>
+<script>try{var t=localStorage.getItem('theme')||'{{dtheme}}';if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script></head>
 {% if u and u['is_admin'] %}<script>document.documentElement.setAttribute('data-theme','light')</script>{% endif %}
 <body class="{{'auth' if authpage}}{{' adm-on' if u and u['is_admin']}}"{% if u %} data-poll="1" data-snd="{{snd}}"{% endif %}>
 <div id="ld"></div>
@@ -1891,7 +1827,7 @@ def page(tpl, active="", foot="", authpage=False, **ctx):
     body = render_str(tpl, **ctx)
     u = me()
     lang, tgu = cur_lang(), tg_url_active()
-    html = render_str(BASE, body=body, av=ASSET_V, admcss=(ADMIN_CSS if u and u["is_admin"] else ""), msgs=msgs, active=active, foot=foot, authpage=authpage,
+    html = render_str(BASE, body=body, av=ASSET_V, msgs=msgs, active=active, foot=foot, authpage=authpage,
                                   fab=bool(u and not u["is_admin"] and active == "/"), lang=lang, nxt=request.path,
                                   fab_href=tgu or "/support", fab_tg=bool(tgu), fab_label=tg_label() if tgu else ("Support" if lang == "en" else "সাপোর্ট"),
                                   dtheme=setting("default_theme", "auto"), snd=setting("notif_sound", "1"))
@@ -2056,11 +1992,6 @@ for _k, _v in {"পেমেন্ট প্রোভাইডার": "Payment 
                "অ্যাডমিনের সতর্কবার্তা": "Admin warning", "এক্সট্রা কমিশন": "Extra commission", "ওয়ালেটে যুক্ত হয়েছে": "Added to your wallet",
                "মোট ওয়ালেটে যুক্ত": "Total added to wallet", "বাতিল ফি": "Cancellation fee", "বাতিলের পর ব্যালেন্স": "Balance after cancellation",
                "হ্যাঁ, বাতিল করুন": "Yes, cancel", "ফিরে যান": "Go back", "অপেক্ষমাণ": "Pending", "সফল": "Success"}.items():
-    EN_PHRASES.setdefault(_k, _v)
-for _k, _v in {
-    "আপনার bKash, Nagad ও Rocket নম্বর এখানে জমা দিন। যোগ করার পর নম্বর নিজে পরিবর্তন বা মুছে ফেলা যায় না — পরিবর্তন দরকার হলে সাপোর্টে যোগাযোগ করুন।":
-        "Submit your bKash, Nagad and Rocket numbers here. Once added, a number cannot be changed or deleted by you — contact support if a change is needed.",
-}.items():
     EN_PHRASES.setdefault(_k, _v)
 _EN_RE = re.compile(r"(?<![\u0980-\u09FF])(" + "|".join(re.escape(k) for k in sorted(EN_PHRASES, key=len, reverse=True))
                     + r")(?![\u0980-\u09FF])")
@@ -3968,9 +3899,7 @@ TX_ROWS_TPL = """{% for r in lst %}<div class="pr" style="flex-wrap:wrap"><a cla
 PM_CARDS_TPL = """{% for p in pns %}<div class="pm{{' hl' if hl and p['number']==hl and (not hm or p['method']==hm)}}" style="--mc:{{mcol.get(p['method'],'#1E90FF')}}"><div class="pm-h"><span class="pm-b">{{p['method']}}</span><span class="pill">{{acct_lbl.get(p['account_type'],p['account_type'])}}</span></div>
 <div class="pm-r"><div class="pm-n">{{p['number']}}</div><button type="button" class="btn sm s" data-copy="{{p['number']}}">📋 কপি</button></div>
 <div class="k">যোগ: {{(p['created'] or '')[:16]}}{% if p['updated']!=p['created'] %} · আপডেট: {{(p['updated'] or '')[:16]}}{% endif %}{% if hl and p['number']==hl and (not hm or p['method']==hm) %} · <b>✔ এই অনুরোধে ব্যবহৃত</b>{% endif %}</div>
-{% if send_uid and can('requests') %}<div class="uc-a" style="padding:8px 0 0"><a class="btn sm s" href="/admin/requests/new?uid={{send_uid}}&type=client_confirm&pn={{p['id']}}">📨 ডিপোজিট রিকোয়েস্ট</a><a class="btn sm s" href="/admin/requests/new?uid={{send_uid}}&type=admin_review&pn={{p['id']}}">🏧 উইথড্র রিকোয়েস্ট</a></div>{% endif %}
-{% if pn_manage() %}<div class="pn-act"><a class="pn-ed" href="/admin/payment-numbers/{{p['id']}}/edit">✏️ এডিট</a>
-<form method="post" action="/admin/payment-numbers/{{p['id']}}/delete" data-confirm="{{p['method']}} {{p['number']}} মুছে ফেলবেন? এটি আর ফেরানো যাবে না।"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button class="pn-del">🗑 মুছুন</button></form></div>{% endif %}</div>{% endfor %}"""
+{% if send_uid and can('requests') %}<div class="uc-a" style="padding:8px 0 0"><a class="btn sm s" href="/admin/requests/new?uid={{send_uid}}&type=client_confirm&pn={{p['id']}}">📨 ডিপোজিট রিকোয়েস্ট</a><a class="btn sm s" href="/admin/requests/new?uid={{send_uid}}&type=admin_review&pn={{p['id']}}">🏧 উইথড্র রিকোয়েস্ট</a></div>{% endif %}</div>{% endfor %}"""
 
 
 @app.route("/admin/users/<int:i>")
@@ -4062,7 +3991,7 @@ def admin_user(i):
 <p class="k">শুধু এই ইউজারের নিজের যোগ করা নম্বর। এখান থেকেই নম্বর বেছে রিকোয়েস্ট পাঠানো যায়।</p></div>
 {% if not pns %}<div class="card empty">ইউজার এখনো কোনো পেমেন্ট নম্বর যোগ করেননি</div>{% endif %}
 {% set send_uid = (x['id'] if not x['blocked'] else none) %}{% set hl = none %}{% set hm = none %}""" + PM_CARDS_TPL + """
-{% if pn_logs %}<div class="card"><h3 style="margin-top:0">সাম্প্রতিক পরিবর্তন</h3><div class="tw"><table>{% for l in pn_logs %}<tr><td>{{(l['created'] or '')[:16]}}</td><td>{{l['action']}}</td><td>{{l['method']}}/{{l['account_type']}}/{{l['number']}}{% if l['old'] %} ← {{l['old']}}{% endif %}</td><td>{{l['admin_name'] or 'ইউজার'}}</td></tr>{% endfor %}</table></div></div>{% endif %}
+{% if pn_logs %}<div class="card"><h3 style="margin-top:0">সাম্প্রতিক পরিবর্তন</h3><div class="tw"><table>{% for l in pn_logs %}<tr><td>{{(l['created'] or '')[:16]}}</td><td>{{l['action']}}</td><td>{{l['method']}}/{{l['account_type']}}/{{l['number']}}{% if l['old'] %} ← {{l['old']}}{% endif %}</td></tr>{% endfor %}</table></div></div>{% endif %}
 </section>{% endif %}
 
 <section data-tab="tx">
@@ -5668,34 +5597,9 @@ PN_FORM = """<form method="post"><input type="hidden" name="_csrf" value="{{csrf
 <button style="width:100%">{{btn}}</button></form>"""
 
 
-def pn_log(uid, pid, action, m, t, n, old="", admin=None):
-    """History row. `admin` (the acting staff user) is recorded with id, name, role and IP for admin edits/deletes."""
-    if admin:
-        db().execute("INSERT INTO payment_number_log(user_id,pn_id,action,method,account_type,number,old,created,admin_id,admin_name,admin_role,ip) "
-                     "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                     (uid, pid, action, m, t, n, old, now(), admin["id"], "%s (#%s)" % (admin["name"], admin["member_id"]), admin["role"], client_ip()))
-        return
+def pn_log(uid, pid, action, m, t, n, old=""):
     db().execute("INSERT INTO payment_number_log(user_id,pn_id,action,method,account_type,number,old,created) VALUES(?,?,?,?,?,?,?,?)",
                  (uid, pid, action, m, t, n, old, now()))
-
-
-def pn_manage_ok(u=None):
-    """Only Super Admin / Admin who also hold the payment_numbers permission may edit or delete a registered number."""
-    u = u or me()
-    return bool(u and u["is_admin"] and u["role"] in ("super_admin", "admin") and has_perm("payment_numbers", u))
-
-
-def _pn_back(default):
-    """Same-site admin page to return to (from the Referer path); never an external URL."""
-    try:
-        from urllib.parse import urlparse
-        ref = urlparse(request.referrer or "")
-        p = ref.path or ""
-        if p.startswith("/admin/") and not p.startswith("//") and "\\" not in p and ".." not in p and not p.endswith(("/edit", "/delete")):
-            return p + (("?" + ref.query) if ref.query else "")
-    except Exception:
-        pass
-    return default
 
 
 def _pn_input():
@@ -5735,84 +5639,43 @@ def payment_numbers():
             flash("নম্বর সংরক্ষিত হয়েছে।")
         return redirect("/payment-numbers")
     rows = qa("SELECT * FROM payment_numbers WHERE user_id=? ORDER BY id", (u["id"],))
-    return page("""<div class="card"><h2>পেমেন্ট নম্বর ব্যবস্থাপনা</h2><p class="k">আপনার bKash, Nagad ও Rocket নম্বর এখানে জমা দিন। যোগ করার পর নম্বর নিজে পরিবর্তন বা মুছে ফেলা যায় না — পরিবর্তন দরকার হলে সাপোর্টে যোগাযোগ করুন।</p></div>
+    return page("""<div class="card"><h2>পেমেন্ট নম্বর ব্যবস্থাপনা</h2><p class="k">আপনার bKash, Nagad ও Rocket নম্বর এখানে জমা দিন ও সম্পাদনা করুন। অ্যাডমিন এগুলো দেখতে পাবেন।</p></div>
 {% if not rows %}<div class="card empty">এখনো কোনো নম্বর যোগ করা হয়নি</div>{% endif %}
 {% for r in rows %}<div class="card"><div class="row" style="align-items:center"><b>{{r['method']}}</b><span class="pill" style="flex:0">{{tl[r['account_type']]}}</span></div>
 <div style="font-size:18px;margin:4px 0">{{r['number']}}</div><div class="k">যোগ: {{r['created'][:16]}}{% if r['updated']!=r['created'] %} · আপডেট: {{r['updated'][:16]}}{% endif %}</div>
-</div>{% endfor %}
+<a class="btn sm s" href="/payment-numbers/{{r['id']}}/edit" style="margin-top:8px">✏️ সম্পাদনা</a></div>{% endfor %}
 <div class="card"><h3>নতুন নম্বর যোগ করুন</h3>""" + PN_FORM + """</div>""",
                 active="/account", rows=rows, tl=ACCT_LABEL, methods=METHODS, types=ACCT_TYPES, btn="যোগ করুন",
                 v=dict(method="bKash", account_type="Personal", number=""))
 
 
 @app.route("/payment-numbers/<int:i>/edit", methods=["GET", "POST"])
-@app.route("/payment-numbers/<int:i>/delete", methods=["GET", "POST"])
 @customer_required
-def payment_number_user_locked(i):
-    """Users can no longer edit or delete a registered number (old bookmarks land here); only an admin can. Nothing is changed."""
-    return redirect("/payment-numbers")
-
-
-@app.route("/admin/payment-numbers/<int:i>/edit", methods=["GET", "POST"])
-@staff_required("payment_numbers")
-def admin_payment_number_edit(i):
-    a = me()
-    if not pn_manage_ok(a):
-        abort(403)
-    r = q1("SELECT p.*,u.name,u.member_id,u.phone FROM payment_numbers p JOIN users u ON u.id=p.user_id WHERE p.id=? AND u.is_admin=0", (i,))
+def payment_number_edit(i):
+    u = me()
+    r = q1("SELECT * FROM payment_numbers WHERE id=? AND user_id=?", (i, u["id"]))
     if not r:
         abort(404)
-    default_back = "/admin/payment-numbers?q=" + r["member_id"]
     if request.method == "POST":
-        back = request.form.get("back") or default_back
-        if not (back.startswith("/admin/") and not back.startswith("//") and "\\" not in back and "\n" not in back and "\r" not in back):
-            back = default_back
         d = _pn_input()
         if not d:
-            err("মাধ্যম, অ্যাকাউন্টের ধরন ও সঠিক ১১ ডিজিটের নম্বর দিন।"); return redirect("/admin/payment-numbers/%d/edit" % i)
-        m, t_, n = d
-        if (m, t_, n) == (r["method"], r["account_type"], r["number"]):
-            flash("কোনো পরিবর্তন নেই।"); return redirect(back)
+            err("মাধ্যম, অ্যাকাউন্টের ধরন ও সঠিক ১১ ডিজিটের নম্বর দিন।"); return redirect("/payment-numbers/%d/edit" % i)
+        m, t, n = d
+        if (m, t, n) == (r["method"], r["account_type"], r["number"]):
+            flash("কোনো পরিবর্তন নেই।"); return redirect("/payment-numbers")
         try:
             with atomic():
-                cur = db().execute("UPDATE payment_numbers SET method=?, account_type=?, number=?, updated=? WHERE id=?", (m, t_, n, now(), i))
-                if cur.rowcount != 1:
-                    raise LookupError
-                pn_log(r["user_id"], i, "admin_edit", m, t_, n, "%s/%s/%s" % (r["method"], r["account_type"], r["number"]), admin=a)
-                audit("pn_admin_edit", "user#%d pn#%d %s/%s/%s -> %s/%s/%s" % (r["user_id"], i, r["method"], r["account_type"], r["number"], m, t_, n))
+                db().execute("UPDATE payment_numbers SET method=?, account_type=?, number=?, updated=? WHERE id=? AND user_id=?",
+                             (m, t, n, now(), i, u["id"]))
+                pn_log(u["id"], i, "edit", m, t, n, "%s/%s/%s" % (r["method"], r["account_type"], r["number"]))
+                audit("pn_edit", "user#%d pn#%d %s/%s/%s -> %s/%s/%s" % (u["id"], i, r["method"], r["account_type"], r["number"], m, t, n))
         except INTEGRITY:
-            err("এই ইউজারের এই মাধ্যমে এই নম্বরটি আগেই আছে।"); return redirect("/admin/payment-numbers/%d/edit" % i)
-        except LookupError:
-            abort(404)
-        flash("পেমেন্ট নম্বর আপডেট হয়েছে। পরিবর্তনের রেকর্ড সংরক্ষিত হয়েছে।"); return redirect(back)
-    return page("""<div class="card"><h2>✏️ পেমেন্ট নম্বর এডিট (অ্যাডমিন)</h2>
-<p class="k">ইউজার: <a href="/admin/users/{{r['user_id']}}">#{{r['member_id']}} {{r['name']}}</a> · {{r['phone']}}</p>
-<p class="k">বর্তমান: {{r['method']}} · {{tl[r['account_type']]}} · {{r['number']}}</p>
-<form method="post" data-confirm="এই পেমেন্ট নম্বরের তথ্য পরিবর্তন করবেন? পরিবর্তনের সময় ও আপনার পরিচয় রেকর্ড হবে।"><input type="hidden" name="_csrf" value="{{csrf_token}}"><input type="hidden" name="back" value="{{back}}">
-<label>মাধ্যম</label><select name="method">{% for m in methods %}<option value="{{m}}" {{'selected' if m==r['method']}}>{{m}}</option>{% endfor %}</select>
-<label>অ্যাকাউন্টের ধরন</label><select name="account_type">{% for t in types %}<option value="{{t}}" {{'selected' if t==r['account_type']}}>{{tl[t]}} ({{t}})</option>{% endfor %}</select>
-<label>মোবাইল নম্বর (১১ ডিজিট)</label><input name="number" inputmode="numeric" maxlength="11" required value="{{r['number']}}">
-<button style="width:100%">আপডেট করুন</button></form>
-<a class="btn s" href="{{back}}" style="width:100%;margin-top:10px">← ফিরে যান</a></div>""",
-                active="/admin/payment-numbers", r=r, tl=ACCT_LABEL, methods=METHODS, types=ACCT_TYPES, back=_pn_back(default_back))
-
-
-@app.route("/admin/payment-numbers/<int:i>/delete", methods=["POST"])
-@staff_required("payment_numbers")
-def admin_payment_number_delete(i):
-    a = me()
-    if not pn_manage_ok(a):
-        abort(403)
-    r = q1("SELECT p.*,u.member_id FROM payment_numbers p JOIN users u ON u.id=p.user_id WHERE p.id=? AND u.is_admin=0", (i,))
-    if not r:
-        abort(404)
-    back = _pn_back("/admin/payment-numbers?q=" + r["member_id"])
-    with atomic():  # snapshot goes to the history first, then the row is removed; transactions / requests keep their own copies of method+number
-        pn_log(r["user_id"], i, "admin_delete", r["method"], r["account_type"], r["number"], "", admin=a)
-        db().execute("DELETE FROM payment_numbers WHERE id=?", (i,))
-        audit("pn_admin_delete", "user#%d pn#%d %s/%s/%s" % (r["user_id"], i, r["method"], r["account_type"], r["number"]))
-    flash("পেমেন্ট নম্বর মুছে ফেলা হয়েছে। রেকর্ড সংরক্ষিত হয়েছে।")
-    return redirect(back)
+            err("এই মাধ্যমে এই নম্বরটি আগেই যোগ করা আছে।"); return redirect("/payment-numbers/%d/edit" % i)
+        alert_admins("পেমেন্ট নম্বর আপডেট", "#%s %s — %s (%s) %s" % (u["member_id"], u["name"], m, t, n),
+                     "/admin/payment-numbers?q=" + u["member_id"], "payment_numbers")
+        flash("নম্বর আপডেট হয়েছে।"); return redirect("/payment-numbers")
+    return page("""<div class="card"><h2>নম্বর সম্পাদনা</h2>""" + PN_FORM + """<a class="btn s" href="/payment-numbers" style="width:100%;margin-top:10px">← ফিরে যান</a></div>""",
+                active="/account", tl=ACCT_LABEL, methods=METHODS, types=ACCT_TYPES, btn="আপডেট করুন", v=dict(r))
 
 
 @app.route("/admin/payment-numbers")
@@ -5835,18 +5698,16 @@ def admin_payment_numbers():
     alerts_seen(lambda link, ts: link in shown)
     logs = qa("SELECT l.*,u.name,u.member_id FROM payment_number_log l LEFT JOIN users u ON u.id=l.user_id ORDER BY l.id DESC LIMIT 20")
     return page("""<div class="card"><form><input name="q" value="{{q}}" placeholder="নাম / ফোন / মেম্বার আইডি / নম্বর">
-<div class="pn-sel"><select name="method"><option value="">সব মাধ্যম</option>{% for x in methods %}<option {{'selected' if x==m}}>{{x}}</option>{% endfor %}</select>
-<select name="type"><option value="">সব ধরন</option>{% for x in types %}<option value="{{x}}" {{'selected' if x==t}}>{{tl[x]}} ({{x}})</option>{% endfor %}</select></div>
+<select name="method"><option value="">সব মাধ্যম</option>{% for x in methods %}<option {{'selected' if x==m}}>{{x}}</option>{% endfor %}</select>
+<select name="type"><option value="">সব ধরন</option>{% for x in types %}<option value="{{x}}" {{'selected' if x==t}}>{{tl[x]}} ({{x}})</option>{% endfor %}</select>
 <button style="width:100%">খুঁজুন</button></form></div>
 {% if not rows %}<div class="card empty">কোনো নম্বর নেই</div>{% endif %}
-{% for r in rows %}<div class="card pn-c" style="--mc:{{mcol.get(r['method'],'#D4AF37')}}"><div class="pn-top"><b class="pn-m">{{r['method']}}</b><span class="k">{{tl[r['account_type']]}}</span></div>
-<div class="pn-num">{{r['number']}}</div>
+{% for r in rows %}<div class="card"><div class="row" style="align-items:center"><b>{{r['method']}} · {{tl[r['account_type']]}}</b></div>
+<div style="font-size:18px;margin:4px 0">{{r['number']}}</div>
 <div class="k"><a href="/admin/users/{{r['user_id']}}">#{{r['member_id']}} {{r['name']}}</a> · {{r['phone']}}</div>
-<div class="k">জমা: {{r['created'][:16]}} · আপডেট: {{r['updated'][:16]}}</div>
-{% if pn_manage() %}<div class="pn-act"><a class="pn-ed" href="/admin/payment-numbers/{{r['id']}}/edit">✏️ এডিট</a>
-<form method="post" action="/admin/payment-numbers/{{r['id']}}/delete" data-confirm="{{r['method']}} {{r['number']}} ({{r['name']}}) মুছে ফেলবেন? এটি আর ফেরানো যাবে না।"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button class="pn-del">🗑 মুছুন</button></form></div>{% endif %}</div>{% endfor %}""" + PAGER + """
+<div class="k">জমা: {{r['created'][:16]}} · আপডেট: {{r['updated'][:16]}}</div></div>{% endfor %}""" + PAGER + """
 {% if logs %}<div class="card"><h3>সাম্প্রতিক পরিবর্তন</h3><div class="tw"><table>{% for l in logs %}<tr><td>{{(l['created'] or '')[:16]}}</td><td>#{{l['member_id']}} {{l['name']}}</td>
-<td>{{l['action']}}</td><td>{{l['method']}}/{{l['account_type']}}/{{l['number']}}{% if l['old'] %} ← {{l['old']}}{% endif %}</td><td>{{l['admin_name'] or 'ইউজার'}}</td></tr>{% endfor %}</table></div></div>{% endif %}""",
+<td>{{l['action']}}</td><td>{{l['method']}}/{{l['account_type']}}/{{l['number']}}{% if l['old'] %} ← {{l['old']}}{% endif %}</td></tr>{% endfor %}</table></div></div>{% endif %}""",
                 active="/admin/payment-numbers", rows=rows, logs=logs, q=q, m=m, t=t, tl=ACCT_LABEL, methods=METHODS, types=ACCT_TYPES, pg=pg)
 
 
