@@ -6043,8 +6043,8 @@ def requests_list():
 .ur-card{display:block;background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-bottom:10px;color:var(--tx);text-decoration:none}
 .ur-card[hidden]{display:none}
 .ur-card[data-g=pending]{border-left:2px solid #fbbf24}.ur-card[data-s=rejected]{border-left:2px solid #fca5a5}
-.ur-h{padding:10px 14px;margin-bottom:10px}.ur-h h2{margin:0 0 2px;font-size:18px;line-height:1.25}.ur-h p{margin:0;font-size:12.5px;line-height:1.4}
-.ur-note{margin:-2px 4px 10px;font-size:10px;font-weight:400;line-height:1.5;text-align:center;color:#8A7F66}
+.ur-h{margin:0 4px 10px}.ur-h h2{margin:0;font-size:17px;font-weight:700;line-height:1.35}
+.ur-note{margin:1px 0 0;font-size:11.5px;font-weight:500;line-height:1.5;color:#8A7F66}
 .ur-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .ur-ty{font-size:13.5px;font-weight:600;color:var(--mut);min-width:0}
 .ur-am{font-size:21px;font-weight:800;margin:5px 0 8px;line-height:1.2}
@@ -6060,8 +6060,7 @@ def requests_list():
 .ur-hint{float:right;font-size:11.5px;font-weight:600;color:#8A6D0F;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.ur-card{transition:none}}
 </style>
-<div class="card ur-h"><h2>অনুরোধ</h2><p class="k">অ্যাডমিনের পাঠানো ডিপোজিট/উইথড্র অনুরোধ এখানে দেখা যায়।</p></div>
-<p class="ur-note">{{'Your deposit and withdrawal requests will appear here.' if lang=='en' else 'আপনার জন্য ডিপোজিট ও উইথড্র রিকোয়েস্ট এখানে জমা হবে।'}}</p>
+<div class="ur-h"><h2>অনুরোধ</h2><p class="ur-note">{{'Your deposit and withdrawal requests will appear here.' if lang=='en' else 'আপনার জন্য ডিপোজিট ও উইথড্র রিকোয়েস্ট এখানে জমা হবে।'}}</p></div>
 {% if not rows %}<div class="card empty">কোনো অনুরোধ নেই</div>{% else %}
 <div class="ur-f" id="urf"><button type="button" data-f="all" class="on" aria-pressed="true">{{'All' if lang=='en' else 'সব'}} <i>{{cnt.all}}</i></button>
 <button type="button" data-f="pending" aria-pressed="false">{{'Pending' if lang=='en' else 'অপেক্ষমাণ'}} <i>{{cnt.pending}}</i></button>
