@@ -1386,26 +1386,33 @@ button[data-do=approve],button[data-do=paid],button[name=act][value=approve],but
 .tkr-w{line-height:1;display:flex;align-items:center}
 .tkr-t{font-size:13px;line-height:20px;height:20px;padding-top:0;padding-bottom:0;margin:0;font-weight:600}
 /* custom confirm modal (replaces the browser confirm() popup) */
-.cfm{position:fixed;inset:0;z-index:2100;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(18,14,4,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .2s ease}
+.cfm{position:fixed;inset:0;z-index:2100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(18,14,4,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .18s ease}
 .cfm.in{opacity:1}
-.cfm .cfm-box{width:100%;max-width:360px;max-height:86vh;max-height:86dvh;overflow-y:auto;box-sizing:border-box;padding:24px 20px 18px;border-radius:22px;background:linear-gradient(160deg,#FFFEFA,#F8F3E4);color:#29251D;border:1px solid #EAE3D3;box-shadow:0 24px 60px -18px rgba(0,0,0,.55);opacity:0;transform:translateY(12px) scale(.92);transition:transform .26s cubic-bezier(.2,.9,.3,1.15),opacity .2s ease}
+.cfm .cfm-box{width:100%;max-width:300px;max-height:86vh;max-height:86dvh;overflow-y:auto;box-sizing:border-box;padding:14px 14px 12px;border-radius:18px;background:linear-gradient(160deg,#FFFEFA,#F8F3E4);color:#29251D;border:1px solid #EAE3D3;box-shadow:0 20px 48px -16px rgba(0,0,0,.55);opacity:0;transform:translateY(8px) scale(.94);transition:transform .22s cubic-bezier(.2,.9,.3,1.1),opacity .18s ease;will-change:transform,opacity}
 .cfm.in .cfm-box{opacity:1;transform:none}
-.cfm .cfm-ic{width:54px;height:54px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;line-height:1;background:#D1FAE5;color:#047857}
+.cfm:not(.in) .cfm-box{transform:translateY(4px) scale(.96)}
+.cfm .cfm-oid{margin:0 auto 8px;padding:4px 10px;max-width:100%;text-align:center;border-radius:9px;background:#F4EEDD;border:1px solid #E3D9BE}
+.cfm .cfm-oid small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.09em;color:#6B6254;line-height:1.2}
+.cfm .cfm-oid b{display:block;font-size:13px;line-height:1.3;color:#29251D;overflow-wrap:anywhere;user-select:all}
+.cfm .cfm-ic{width:38px;height:38px;margin:0 auto 6px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;line-height:1;background:#D1FAE5;color:#047857}
 .cfm .cfm-ic.neu{background:#FBF3D9;color:#6F5200}.cfm .cfm-ic.bad{background:#FEE2E2;color:#B91C1C}
-.cfm .cfm-t{margin:0 0 6px;text-align:center;font-size:19px;line-height:1.3;color:#29251D}
-.cfm .cfm-m{margin:0 0 14px;text-align:center;font-size:14px;line-height:1.55;color:#514A3D;overflow-wrap:anywhere}
-.cfm .cfm-dl{margin:0 0 16px;border:1px solid #EAE3D3;border-radius:14px;background:#fff;overflow:hidden}
-.cfm .cfm-dl>div{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 12px}
+.cfm .cfm-t{margin:0 0 3px;text-align:center;font-size:16px;line-height:1.3;color:#29251D}
+.cfm .cfm-m{margin:0 0 8px;text-align:center;font-size:12.5px;line-height:1.45;color:#514A3D;overflow-wrap:anywhere}
+.cfm .cfm-dl{margin:0 0 10px;border:1px solid #EAE3D3;border-radius:12px;background:#fff;overflow:hidden}
+.cfm .cfm-dl>div{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:6px 10px}
 .cfm .cfm-dl>div+div{border-top:1px solid #EFE8D6}
-.cfm .cfm-dl dt{flex:none;margin:0;font-size:12.5px;color:#6B6254}
-.cfm .cfm-dl dd{margin:0;min-width:0;text-align:right;font-size:14.5px;font-weight:700;color:#29251D;overflow-wrap:anywhere;white-space:pre-line}
-.cfm .cfm-btns{display:flex;gap:10px}
-.cfm .cfm-btns button{flex:1;width:auto;min-height:46px;margin:0;padding:0 12px;border:0;border-radius:14px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:none;transition:transform .12s ease,filter .12s ease}
-.cfm .cfm-btns button:active{transform:scale(.97)}
+.cfm .cfm-dl dt{flex:none;margin:0;font-size:12px;line-height:1.45;color:#6B6254}
+.cfm .cfm-dl dd{margin:0;min-width:0;text-align:right;font-size:13px;line-height:1.45;font-weight:700;color:#29251D;overflow-wrap:anywhere;white-space:pre-line}
+.cfm .cfm-er{margin:0 0 8px;padding:6px 10px;border-radius:10px;background:#FEE2E2;color:#991B1B;font-size:12.5px;line-height:1.45;text-align:center}
+.cfm .cfm-btns{display:flex;gap:8px}
+.cfm .cfm-btns button{flex:1;width:auto;min-height:38px;margin:0;padding:0 10px;border:0;border-radius:12px;font:inherit;font-size:14px;font-weight:700;line-height:1;cursor:pointer;box-shadow:none;display:flex;align-items:center;justify-content:center;transition:transform .12s ease,filter .12s ease,opacity .12s ease}
+.cfm .cfm-btns button:active{transform:scale(.96);filter:brightness(.95)}
+.cfm .cfm-btns button:disabled{opacity:.7;pointer-events:none}
 .cfm .cfm-no{background:#ECE8DD;color:#3B3629}
 .cfm .cfm-ok{background:linear-gradient(135deg,#10B981,#059669);color:#fff}
 .cfm .cfm-ok.bad{background:linear-gradient(135deg,#EF4444,#DC2626);color:#fff}
 .cfm .cfm-ok.neu{background:linear-gradient(135deg,#E6C75A,#D4AF37);color:#29251D}
+.cfm .cfm-ok.neu .sp{border-color:#29251D44;border-top-color:#29251D}
 body.cfm-on{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.cfm,.cfm .cfm-box{transition:none}}
 """
@@ -1427,25 +1434,32 @@ document.addEventListener('touchstart',function(){},{passive:true});
  document.addEventListener('pointerdown',on,{passive:true});
  ['pointerup','pointercancel','pointerleave','dragstart'].forEach(function(k){document.addEventListener(k,off,true)});document.addEventListener('scroll',off,true)})();
 var _lb=null;document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(b&&b.form)_lb=b},true);
-function cfmAsk(f,s,c){if(document.querySelector('.cfm'))return;
- var EN=document.documentElement.lang==='en',v=s&&s.value||'',k=v==='approve'?'ok':(v==='reject'?'bad':'neu'),amt=f.getAttribute('data-cf-amt'),prev=document.activeElement,
+function cfmAsk(f,s,c,x){if(document.querySelector('.cfm'))return;x=x||{};
+ var EN=document.documentElement.lang==='en',v=s&&s.value||'',k=x.k||(v==='approve'?'ok':(v==='reject'?'bad':'neu')),
+ g=function(n){return f?f.getAttribute('data-cf-'+n):(x[n]===undefined?null:x[n])},amt=g('amt'),oid=g('oid'),prev=document.activeElement,
  T={ok:EN?'Confirm approval':'অনুমোদন নিশ্চিত করুন',bad:EN?'Reject this request?':'অনুরোধ বাতিল করবেন?',neu:EN?'Please confirm':'নিশ্চিত করুন'},
  B={ok:EN?'Approve':'অনুমোদন করুন',bad:EN?'Yes, reject':'হ্যাঁ, বাতিল করুন',neu:EN?'Confirm':'নিশ্চিত করুন'},
  I={ok:'✓',bad:'✕',neu:'?'},msg=c;
  if(amt!==null)msg=k==='bad'?(EN?'Your balance will not change.':'আপনার ব্যালেন্স অপরিবর্তিত থাকবে।'):(EN?'Review the details below before approving.':'অনুমোদনের আগে নিচের তথ্য দেখে নিন।');
- else if(/^(নিশ্চিত|confirm|sure)[ ]*[?]?$/i.test(c))msg='';
+ else if(!c||/^(নিশ্চিত|confirm|sure)[ ]*[?]?$/i.test(c))msg='';
  function el(t,cl,tx){var d=document.createElement(t);if(cl)d.className=cl;if(tx)d.textContent=tx;return d}
- var o=el('div','cfm'),bx=el('div','cfm-box'),ic=el('div','cfm-ic '+k,I[k]),h=el('h3','cfm-t',T[k]),no=el('button','cfm-no',EN?'Cancel':'ক্যানসেল'),ok=el('button','cfm-ok '+k,B[k]),bt=el('div','cfm-btns');
- o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');ic.setAttribute('aria-hidden','true');no.type='button';ok.type='button';
+ var o=el('div','cfm'),bx=el('div','cfm-box'),ic=el('div','cfm-ic '+k,I[k]),h=el('h3','cfm-t',T[k]),no=el('button','cfm-no',EN?'Cancel':'ক্যানসেল'),ok=el('button','cfm-ok '+k,B[k]),bt=el('div','cfm-btns'),er=el('div','cfm-er');
+ o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');ic.setAttribute('aria-hidden','true');no.type='button';ok.type='button';er.hidden=true;
+ if(oid){var oi=el('div','cfm-oid');oi.appendChild(el('small','','ORDER ID'));oi.appendChild(el('b','',oid));bx.appendChild(oi)}
  bx.appendChild(ic);bx.appendChild(h);if(msg)bx.appendChild(el('p','cfm-m',msg));
- if(amt!==null){var dl=el('dl','cfm-dl');[[EN?'Amount':'মূল পরিমাণ',amt],[EN?'Purpose':'উদ্দেশ্য',f.getAttribute('data-cf-pur')],[EN?'Commission':'কমিশন',f.getAttribute('data-cf-com')]].forEach(function(r){if(!r[1])return;var d=el('div');d.appendChild(el('dt','',r[0]));d.appendChild(el('dd','',r[1]));dl.appendChild(d)});bx.appendChild(dl)}
- bt.appendChild(no);bt.appendChild(ok);bx.appendChild(bt);o.appendChild(bx);document.body.appendChild(o);document.body.classList.add('cfm-on');
- function close(go){document.removeEventListener('keydown',kd,true);o.classList.remove('in');document.body.classList.remove('cfm-on');setTimeout(function(){if(o.parentNode)o.parentNode.removeChild(o)},200);
-  if(go){f.dataset.cfok='1';if(f.requestSubmit)f.requestSubmit(s||undefined);else{if(s&&s.name){var hd=document.createElement('input');hd.type='hidden';hd.name=s.name;hd.value=s.value;f.appendChild(hd)}f.dataset.cfok='';f.dataset.sub='1';ldShow();f.submit()}}
-  else if(prev&&prev.focus){try{prev.focus()}catch(x){}}}
- function kd(e){if(e.key==='Escape'){e.preventDefault();close(false)}else if(e.key==='Tab'){e.preventDefault();(document.activeElement===no?ok:no).focus()}}
- document.addEventListener('keydown',kd,true);no.addEventListener('click',function(){close(false)});ok.addEventListener('click',function(){close(true)});o.addEventListener('click',function(e){if(e.target===o)close(false)});
+ if(amt!==null){var dl=el('dl','cfm-dl');[[EN?'Amount':'মূল পরিমাণ',amt],[EN?'Purpose':'উদ্দেশ্য',g('pur')],[EN?'Commission':'কমিশন',g('com')]].forEach(function(r){if(!r[1])return;var d=el('div');d.appendChild(el('dt','',r[0]));d.appendChild(el('dd','',r[1]));dl.appendChild(d)});bx.appendChild(dl)}
+ bt.appendChild(no);bt.appendChild(ok);bx.appendChild(er);bx.appendChild(bt);o.appendChild(bx);document.body.appendChild(o);document.body.classList.add('cfm-on');
+ function shut(){document.removeEventListener('keydown',kd,true);o.classList.remove('in');document.body.classList.remove('cfm-on');setTimeout(function(){if(o.parentNode)o.parentNode.removeChild(o)},180);if(prev&&prev.focus){try{prev.focus()}catch(z){}}}
+ function busy(on){if(on){ok.style.minWidth=ok.offsetWidth+'px';ok.textContent='';ok.appendChild(el('span','sp'))}else{ok.textContent=B[k]}ok.disabled=on;no.disabled=on}
+ function kd(e){if(ok.disabled)return;if(e.key==='Escape'){e.preventDefault();shut()}else if(e.key==='Tab'){e.preventDefault();(document.activeElement===no?ok:no).focus()}}
+ document.addEventListener('keydown',kd,true);no.addEventListener('click',shut);o.addEventListener('click',function(e){if(e.target===o&&!ok.disabled)shut()});
+ ok.addEventListener('click',function(){busy(true);er.hidden=true;
+  if(x.run){x.run(function(good,m){if(good)shut();else{busy(false);er.textContent=m||'';er.hidden=!m}});return}
+  f.dataset.cfok='1';
+  if(f.requestSubmit)f.requestSubmit(s||undefined);else{if(s&&s.name){var hd=document.createElement('input');hd.type='hidden';hd.name=s.name;hd.value=s.value;f.appendChild(hd)}f.dataset.cfok='';f.dataset.sub='1';ldShow();f.submit()}
+  setTimeout(function(){if(o.parentNode){busy(false);shut()}},15000)});
  void o.offsetWidth;o.classList.add('in');no.focus()}
+window.addEventListener('pageshow',function(){var o=document.querySelector('.cfm');if(o&&o.parentNode)o.parentNode.removeChild(o);document.body.classList.remove('cfm-on')});
 document.addEventListener('submit',function(e){var f=e.target,c=f.dataset.confirm;
  if(e.defaultPrevented)return;
  if(c){if(f.dataset.cfok==='1'){f.dataset.cfok=''}else{e.preventDefault();if(f.dataset.sub!=='1')cfmAsk(f,e.submitter||(_lb&&_lb.form===f?_lb:null),c);return}}
@@ -4651,16 +4665,26 @@ def request_decide(i):
             net = (-principal + com) if act == "approve" else 0
             alert = ("ক্লায়েন্ট অনুরোধ " + ("অনুমোদন করেছে" if act == "approve" else "বাতিল করেছে"), "#%s Order %s (৳%s)" % (u["member_id"], r["order_id"], money(r["amount"])))
     except ReqError as ex:
+        if _fetch_req():
+            return jsonify(ok=False, error=str(ex))
         err(str(ex)); return redirect(back_to)
     except LedgerError:
+        if _fetch_req():
+            return jsonify(ok=False, error="আপনার ব্যালেন্স অপর্যাপ্ত — কিছুই কাটা হয়নি।")
         err("আপনার ব্যালেন্স অপর্যাপ্ত — কিছুই কাটা হয়নি।"); return redirect(back_to)
     except PoolError:
-        err("কমিশন দেওয়ার ফান্ড এই মুহূর্তে উপলব্ধ নয় — কিছুই কাটা হয়নি। অ্যাডমিনকে জানানো হয়েছে।")
+        msg = "কমিশন দেওয়ার ফান্ড এই মুহূর্তে উপলব্ধ নয় — কিছুই কাটা হয়নি। অ্যাডমিনকে জানানো হয়েছে।"
         alert_admins("পুলে ফান্ড কম", "Order %s অনুমোদন আটকেছে" % r["order_id"], "/admin/pool", "pool_view")
+        if _fetch_req():
+            return jsonify(ok=False, error=msg)
+        err(msg)
         return redirect(back_to)
     if alert:
         alert_admins(alert[0], alert[1], "/admin/requests/%d" % i, "requests")
-    flash("অনুমোদন সম্পন্ন। ওয়ালেট পরিবর্তন: ৳%s" % money(net) if act == "approve" else "অনুরোধ বাতিল করা হয়েছে।")
+    done = "অনুমোদন সম্পন্ন। ওয়ালেট পরিবর্তন: ৳%s" % money(net) if act == "approve" else "অনুরোধ বাতিল করা হয়েছে।"
+    if _fetch_req():  # quick approve from the Requests list: same transaction as above, answered as JSON instead of a redirect
+        return jsonify(ok=True, status="approved" if act == "approve" else "rejected", msg=done)
+    flash(done)
     return redirect(back_to)
 
 
@@ -5885,7 +5909,7 @@ def _confirm_view(r, u):
 <tr><td>অনুমোদনের পর ব্যালেন্স</td><td>৳ {{money(bal-principal+com)}}</td></tr></table></div>
 <div class="k" style="margin-top:8px">অনুমোদন করলে সঙ্গে সঙ্গে সম্পন্ন হবে; আর কোনো অ্যাডমিন অনুমোদন লাগবে না। বাতিল করলে আপনার ব্যালেন্স অপরিবর্তিত থাকবে।</div></div>
 {% if r['status']=='pending' %}<div class="card">{% if bal < principal %}<div class="msg error">আপনার ব্যালেন্স এই অনুরোধের জন্য পর্যাপ্ত নয়।</div>{% endif %}
-<form method="post" action="/requests/{{r['id']}}/decide" data-confirm="উদ্দেশ্য, মূল পরিমাণ ও কমিশন দেখে নিশ্চিত?" data-cf-amt="৳ {{money(principal)}}" data-cf-pur="{{pur}}" data-cf-com="৳ {{money(com)}} ({{'%g'|format(r['commission_rate'] or 0)}}%)"><input type="hidden" name="_csrf" value="{{csrf_token}}">
+<form method="post" action="/requests/{{r['id']}}/decide" data-confirm="উদ্দেশ্য, মূল পরিমাণ ও কমিশন দেখে নিশ্চিত?" data-cf-oid="{{r['order_id']}}" data-cf-amt="৳ {{money(principal)}}" data-cf-pur="{{pur}}" data-cf-com="৳ {{money(com)}} ({{'%g'|format(r['commission_rate'] or 0)}}%)"><input type="hidden" name="_csrf" value="{{csrf_token}}">
 <div class="row"><button name="act" value="approve" class="btn g" {{'disabled' if bal < principal}}>✅ অনুমোদন করুন</button><button name="act" value="reject" class="btn r">❌ বাতিল করুন</button></div></form></div>{% endif %}
 <a class="btn s" href="/requests" style="width:100%">← সব অনুরোধ</a></div>""", active="/requests", r=r, pur=pur, principal=principal, com=com, bal=bal, labels=REQ_LABEL)
 
@@ -5992,6 +6016,12 @@ def requests_list():
     user_seen(lambda link, title, ts: link in shown)
     cnt = {"all": len(rows), "pending": sum(1 for r in rows if r["status"] in OPEN_REQ),
            "success": sum(1 for r in rows if r["status"] == "approved")}
+    lang, bal, qk = cur_lang(), round(float(u["balance"]), 2), {}
+    for r in rows:  # quick approve only where the details page offers Approve: a pending client_confirm request
+        if r["status"] == "pending" and r["flow"] == "client_confirm":
+            qk[r["id"]] = dict(pur=(r["purpose_en"] if lang == "en" and r["purpose_en"] else r["purpose"]) or default_purpose(r["flow"], lang),
+                               com="৳ %s (%s%%)" % (money(r["commission"] or 0), "%g" % float(r["commission_rate"] or 0)),
+                               ok=bal >= round(float(r["amount"]), 2))
     return page(WARN_TPL + """<style>
 .ur-f{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
 .ur-f button{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:42px;margin:0;padding:0 8px;border-radius:12px;border:1.5px solid var(--ln);background:var(--card);background-image:none;box-shadow:none;color:var(--mut);font-weight:700;font-size:14px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -6014,6 +6044,14 @@ def requests_list():
 .ur-b.pending,.ur-b.review{background:#4A3512;color:#b45309}.ur-b.submitted{background:#252525;color:var(--bt)}
 .ur-b.approved{background:#252525;color:#F5F4EF}.ur-b.rejected{background:#4A1D24;color:#b91c1c}
 .ur-b.expired,.ur-b.cancelled{background:#252525;color:#F5F4EF}
+.ur-card{transition:transform .12s ease,box-shadow .12s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ur-card:active,.ur-card.prs{transform:scale(.975);box-shadow:0 1px 5px rgba(0,0,0,.2)}
+.ur-rt{display:inline-flex;align-items:center;gap:6px;flex:none}
+.ur-card .ur-ap{display:inline-flex;align-items:center;gap:3px;width:auto;height:24px;margin:0;padding:0 10px;border:0;border-radius:99px;background:linear-gradient(135deg,#10B981,#059669);color:#fff;font:inherit;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;box-shadow:0 3px 8px -4px #059669;transition:transform .12s ease,box-shadow .12s ease,filter .12s ease;touch-action:manipulation}
+.ur-card .ur-ap:active{transform:scale(.93);filter:brightness(.94)}
+@media(hover:hover){.ur-card .ur-ap:hover{filter:brightness(1.07);box-shadow:0 5px 11px -4px #059669}}
+.ur-card .ur-ap:disabled{opacity:.45;pointer-events:none;filter:grayscale(.4)}
+@media(prefers-reduced-motion:reduce){.ur-card,.ur-card .ur-ap{transition:none}}
 </style>
 <div class="card ur-h"><h2>অনুরোধ</h2><p class="k">অ্যাডমিনের পাঠানো ডিপোজিট/উইথড্র অনুরোধ এখানে দেখা যায়।</p></div>
 {% if not rows %}<div class="card empty">কোনো অনুরোধ নেই</div>{% else %}
@@ -6022,14 +6060,25 @@ def requests_list():
 <button type="button" data-f="success" aria-pressed="false">{{'Success' if lang=='en' else 'সফল'}} <i>{{cnt.success}}</i></button></div>
 <div class="card empty" id="urn" hidden>কোনো অনুরোধ নেই</div>
 {% for r in rows %}<a class="ur-card" data-s="{{r['status']}}" data-g="{{'success' if r['status']=='approved' else ('pending' if r['status'] in ('pending','submitted','review') else 'other')}}" href="/requests/{{r['id']}}">
-<div class="ur-top"><span class="ur-ty">{{rk(r)}}</span><span class="ur-b {{r['status']}}">{{labels[r['status']]}}</span></div>
+<div class="ur-top"><span class="ur-ty">{{rk(r)}}</span>{% set q=qk.get(r['id']) %}{% if q %}<span class="ur-rt"><span class="ur-b {{r['status']}}">{{labels[r['status']]}}</span><button type="button" class="ur-ap" data-id="{{r['id']}}" data-oid="{{r['order_id']}}" data-amt="৳ {{money(r['amount'])}}" data-pur="{{q.pur}}" data-com="{{q.com}}" data-done="{{labels['approved']}}"{{' disabled' if not q.ok}}>✓ {{'Approve' if lang=='en' else 'অনুমোদন'}}</button></span>{% else %}<span class="ur-b {{r['status']}}">{{labels[r['status']]}}</span>{% endif %}</div>
 <div class="ur-am">৳ {{money(r['amount'])}}</div>
 <div class="ur-meta"><span>Order: <b>{{r['order_id']}}</b></span><span>{{r['method']}}</span><span>{{r['created'][:16]}}</span></div></a>{% endfor %}
 <script>(function(){var bar=document.getElementById('urf');if(!bar)return;var cards=document.querySelectorAll('.ur-card'),none=document.getElementById('urn');
 bar.addEventListener('click',function(e){var b=e.target.closest('button[data-f]');if(!b)return;var f=b.getAttribute('data-f'),n=0;
 bar.querySelectorAll('button').forEach(function(x){var on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false')});
-cards.forEach(function(c){var show=f==='all'||c.getAttribute('data-g')===f;c.hidden=!show;if(show)n++});none.hidden=n>0})})()</script>{% endif %}""",
-                active="/requests", rows=rows, kinds=REQ_KIND, labels=REQ_LABEL, cnt=cnt, warns=warnings_for(u["id"]))
+cards.forEach(function(c){var show=f==='all'||c.getAttribute('data-g')===f;c.hidden=!show;if(show)n++});none.hidden=n>0})})()</script><script>(function(){var bar=document.getElementById('urf'),tk='{{csrf_token}}';
+function chip(f,d){var i=bar&&bar.querySelector('button[data-f='+f+'] i');if(i)i.textContent=Math.max(0,(parseInt(i.textContent,10)||0)+d)}
+document.addEventListener('click',function(e){var t=e.target,b=t.closest&&t.closest('.ur-ap');
+ if(!b){var a=t.closest&&t.closest('a.ur-card');if(a){if(a._nv){e.preventDefault();return}a._nv=1;a.classList.add('prs');setTimeout(function(){a._nv=0;a.classList.remove('prs')},1500)}return}
+ e.preventDefault();e.stopPropagation();if(b.disabled||b.dataset.busy==='1')return;
+ cfmAsk(null,null,'',{k:'ok',oid:b.dataset.oid,amt:b.dataset.amt,pur:b.dataset.pur,com:b.dataset.com,run:function(fin){
+  b.dataset.busy='1';var bad=document.documentElement.lang==='en'?'Could not complete. Please try again.':'সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।';
+  fetch('/requests/'+b.dataset.id+'/decide',{method:'POST',credentials:'same-origin',headers:{'X-CSRF':tk,'X-Requested-With':'fetch','Content-Type':'application/x-www-form-urlencoded'},body:'act=approve'})
+  .then(function(r){return r.json()}).then(function(d){
+   if(d&&d.ok){var c=b.closest('.ur-card'),bg=c.querySelector('.ur-b');c.setAttribute('data-s','approved');c.setAttribute('data-g','success');bg.className='ur-b approved';bg.textContent=b.dataset.done;b.remove();chip('pending',-1);chip('success',1);var on=bar&&bar.querySelector('button.on');if(on)on.click();fin(true)}
+   else{b.dataset.busy='';fin(false,(d&&d.error)||bad)}}).catch(function(){b.dataset.busy='';fin(false,bad)})}})},true);
+window.addEventListener('pageshow',function(){document.querySelectorAll('a.ur-card').forEach(function(a){a._nv=0;a.classList.remove('prs')})})})()</script>{% endif %}""",
+                active="/requests", rows=rows, kinds=REQ_KIND, labels=REQ_LABEL, cnt=cnt, qk=qk, warns=warnings_for(u["id"]))
 
 
 @app.route("/requests/<int:i>", methods=["GET", "POST"])
