@@ -5644,11 +5644,11 @@ def payment_numbers():
             flash("নম্বর সংরক্ষিত হয়েছে।")
         return redirect("/payment-numbers")
     rows = qa("SELECT * FROM payment_numbers WHERE user_id=? ORDER BY id", (u["id"],))
-    return page("""<div class="card"><h2>পেমেন্ট নম্বর ব্যবস্থাপনা</h2><p class="k">আপনার bKash, Nagad ও Rocket নম্বর এখানে জমা দিন ও সম্পাদনা করুন। অ্যাডমিন এগুলো দেখতে পাবেন।</p></div>
+    return page("""<div class="card"><h2>পেমেন্ট নম্বর ব্যবস্থাপনা</h2><p class="k">আপনার bKash, Nagad ও Rocket নম্বর এখানে জমা দিন। নম্বর পরিবর্তন বা ডিলিট করতে <a href="/support">সাপোর্টে</a> যোগাযোগ করুন।</p></div>
 {% if not rows %}<div class="card empty">এখনো কোনো নম্বর যোগ করা হয়নি</div>{% endif %}
 {% for r in rows %}<div class="card"><div class="row" style="align-items:center"><b>{{r['method']}}</b><span class="pill" style="flex:0">{{tl[r['account_type']]}}</span></div>
 <div style="font-size:18px;margin:4px 0">{{r['number']}}</div><div class="k">যোগ: {{r['created'][:16]}}{% if r['updated']!=r['created'] %} · আপডেট: {{r['updated'][:16]}}{% endif %}</div>
-<a class="btn sm s" href="/payment-numbers/{{r['id']}}/edit" style="margin-top:8px">✏️ সম্পাদনা</a></div>{% endfor %}
+</div>{% endfor %}
 <div class="card"><h3>নতুন নম্বর যোগ করুন</h3>""" + PN_FORM + """</div>""",
                 active="/account", rows=rows, tl=ACCT_LABEL, methods=METHODS, types=ACCT_TYPES, btn="যোগ করুন",
                 v=dict(method="bKash", account_type="Personal", number=""))
@@ -5657,30 +5657,9 @@ def payment_numbers():
 @app.route("/payment-numbers/<int:i>/edit", methods=["GET", "POST"])
 @customer_required
 def payment_number_edit(i):
-    u = me()
-    r = q1("SELECT * FROM payment_numbers WHERE id=? AND user_id=?", (i, u["id"]))
-    if not r:
-        abort(404)
-    if request.method == "POST":
-        d = _pn_input()
-        if not d:
-            err("মাধ্যম, অ্যাকাউন্টের ধরন ও সঠিক ১১ ডিজিটের নম্বর দিন।"); return redirect("/payment-numbers/%d/edit" % i)
-        m, t, n = d
-        if (m, t, n) == (r["method"], r["account_type"], r["number"]):
-            flash("কোনো পরিবর্তন নেই।"); return redirect("/payment-numbers")
-        try:
-            with atomic():
-                db().execute("UPDATE payment_numbers SET method=?, account_type=?, number=?, updated=? WHERE id=? AND user_id=?",
-                             (m, t, n, now(), i, u["id"]))
-                pn_log(u["id"], i, "edit", m, t, n, "%s/%s/%s" % (r["method"], r["account_type"], r["number"]))
-                audit("pn_edit", "user#%d pn#%d %s/%s/%s -> %s/%s/%s" % (u["id"], i, r["method"], r["account_type"], r["number"], m, t, n))
-        except INTEGRITY:
-            err("এই মাধ্যমে এই নম্বরটি আগেই যোগ করা আছে।"); return redirect("/payment-numbers/%d/edit" % i)
-        alert_admins("পেমেন্ট নম্বর আপডেট", "#%s %s — %s (%s) %s" % (u["member_id"], u["name"], m, t, n),
-                     "/admin/payment-numbers?q=" + u["member_id"], "payment_numbers")
-        flash("নম্বর আপডেট হয়েছে।"); return redirect("/payment-numbers")
-    return page("""<div class="card"><h2>নম্বর সম্পাদনা</h2>""" + PN_FORM + """<a class="btn s" href="/payment-numbers" style="width:100%;margin-top:10px">← ফিরে যান</a></div>""",
-                active="/account", tl=ACCT_LABEL, methods=METHODS, types=ACCT_TYPES, btn="আপডেট করুন", v=dict(r))
+    # users can only add numbers; changing or deleting one goes through support / admin
+    err("নম্বর পরিবর্তন বা ডিলিট করতে সাপোর্টে যোগাযোগ করুন।")
+    return redirect("/payment-numbers")
 
 
 @app.route("/admin/payment-numbers")
