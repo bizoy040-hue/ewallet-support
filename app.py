@@ -6031,12 +6031,7 @@ def requests_list():
     user_seen(lambda link, title, ts: link in shown)
     cnt = {"all": len(rows), "pending": sum(1 for r in rows if r["status"] in OPEN_REQ),
            "success": sum(1 for r in rows if r["status"] == "approved")}
-    lang, bal, qk = cur_lang(), round(float(u["balance"]), 2), {}
-    for r in rows:  # quick approve only where the details page offers Approve: a pending client_confirm request
-        if r["status"] == "pending" and r["flow"] == "client_confirm":
-            qk[r["id"]] = dict(pur=(r["purpose_en"] if lang == "en" and r["purpose_en"] else r["purpose"]) or default_purpose(r["flow"], lang),
-                               com="৳ %s (%s%%)" % (money(r["commission"] or 0), "%g" % float(r["commission_rate"] or 0)),
-                               ok=bal >= round(float(r["amount"]), 2))
+    lang = cur_lang()
     return page(WARN_TPL + """<style>
 .ur-f{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
 .ur-f button{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:42px;margin:0;padding:0 8px;border-radius:12px;border:1.5px solid var(--ln);background:var(--card);background-image:none;box-shadow:none;color:var(--mut);font-weight:700;font-size:14px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -6059,16 +6054,10 @@ def requests_list():
 .ur-b.pending,.ur-b.review{background:#4A3512;color:#b45309}.ur-b.submitted{background:#252525;color:var(--bt)}
 .ur-b.approved{background:#252525;color:#F5F4EF}.ur-b.rejected{background:#4A1D24;color:#b91c1c}
 .ur-b.expired,.ur-b.cancelled{background:#252525;color:#F5F4EF}
-.ur-card{transition:transform .12s ease,box-shadow .12s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.ur-card:active,.ur-card.prs{transform:scale(.975);box-shadow:0 1px 5px rgba(0,0,0,.2)}
-.ur-rt{display:inline-flex;align-items:center;gap:6px;flex:none}
-.ur-card .ur-ap{position:relative;display:inline-flex;align-items:center;gap:3px;width:auto;min-height:0;height:22px;margin:0;padding:0 9px;border:1px solid #DCC373;border-radius:8px;background:#F7EDC8;color:#5C4700;font:inherit;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;box-shadow:none;transition:transform .06s ease-out,filter .06s ease-out;touch-action:manipulation}
-.ur-card .ur-ap::after{content:"";position:absolute;inset:-10px -8px -10px -3px}
-.ur-card .ur-ap:active{transform:scale(.97);filter:brightness(.94)}
-@media(hover:hover){.ur-card .ur-ap:hover{filter:brightness(.97)}}
-.ur-card .ur-ap:disabled{opacity:.45;pointer-events:none;filter:grayscale(.4)}
-.ur-card:has(.ur-ap:active){transform:none;box-shadow:none}
-@media(prefers-reduced-motion:reduce){.ur-card,.ur-card .ur-ap{transition:none}}
+.ur-card{transition:transform .05s ease-out;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ur-card:active,.ur-card.prs{transform:scale(.985);box-shadow:0 1px 5px rgba(0,0,0,.2)}
+.ur-hint{float:right;font-size:11.5px;font-weight:600;color:#8A6D0F;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.ur-card{transition:none}}
 </style>
 <div class="card ur-h"><h2>অনুরোধ</h2><p class="k">অ্যাডমিনের পাঠানো ডিপোজিট/উইথড্র অনুরোধ এখানে দেখা যায়।</p></div>
 {% if not rows %}<div class="card empty">কোনো অনুরোধ নেই</div>{% else %}
@@ -6077,25 +6066,16 @@ def requests_list():
 <button type="button" data-f="success" aria-pressed="false">{{'Success' if lang=='en' else 'সফল'}} <i>{{cnt.success}}</i></button></div>
 <div class="card empty" id="urn" hidden>কোনো অনুরোধ নেই</div>
 {% for r in rows %}<a class="ur-card" data-s="{{r['status']}}" data-g="{{'success' if r['status']=='approved' else ('pending' if r['status'] in ('pending','submitted','review') else 'other')}}" href="/requests/{{r['id']}}">
-<div class="ur-top"><span class="ur-ty">{{rk(r)}}</span>{% set q=qk.get(r['id']) %}{% if q %}<span class="ur-rt"><span class="ur-b {{r['status']}}">{{labels[r['status']]}}</span><button type="button" class="ur-ap" data-id="{{r['id']}}" data-oid="{{r['order_id']}}" data-amt="৳ {{money(r['amount'])}}" data-pur="{{q.pur}}" data-com="{{q.com}}" data-done="{{labels['approved']}}"{{' disabled' if not q.ok}}>✓ {{'Approve' if lang=='en' else 'অনুমোদন'}}</button></span>{% else %}<span class="ur-b {{r['status']}}">{{labels[r['status']]}}</span>{% endif %}</div>
-<div class="ur-am">৳ {{money(r['amount'])}}</div>
+<div class="ur-top"><span class="ur-ty">{{rk(r)}}</span><span class="ur-b {{r['status']}}">{{labels[r['status']]}}</span></div>
+<div class="ur-am">৳ {{money(r['amount'])}}{% if r['status']=='pending' and r['flow']=='client_confirm' %}<span class="ur-hint">{{'Please approve' if lang=='en' else 'এপ্রুভ করুন'}}</span>{% endif %}</div>
 <div class="ur-meta"><span>Order: <b>{{r['order_id']}}</b></span><span>{{r['method']}}</span><span>{{r['created'][:16]}}</span></div></a>{% endfor %}
 <script>(function(){var bar=document.getElementById('urf');if(!bar)return;var cards=document.querySelectorAll('.ur-card'),none=document.getElementById('urn');
 bar.addEventListener('click',function(e){var b=e.target.closest('button[data-f]');if(!b)return;var f=b.getAttribute('data-f'),n=0;
 bar.querySelectorAll('button').forEach(function(x){var on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false')});
-cards.forEach(function(c){var show=f==='all'||c.getAttribute('data-g')===f;c.hidden=!show;if(show)n++});none.hidden=n>0})})()</script><script>(function(){if(window._urInit)return;window._urInit=1;var tk='{{csrf_token}}';
-function chip(f,d){var bar=document.getElementById('urf'),i=bar&&bar.querySelector('button[data-f='+f+'] i');if(i)i.textContent=Math.max(0,(parseInt(i.textContent,10)||0)+d)}
-document.addEventListener('click',function(e){var t=e.target,b=t.closest&&t.closest('.ur-ap');
- if(!b){var a=t.closest&&t.closest('a.ur-card');if(a){if(a._nv){e.preventDefault();return}a._nv=1;a.classList.add('prs');setTimeout(function(){a._nv=0;a.classList.remove('prs')},1500)}return}
- e.preventDefault();e.stopPropagation();if(b.disabled||b.dataset.busy==='1')return;
- cfmAsk(null,null,'',{k:'ok',oid:b.dataset.oid,amt:b.dataset.amt,pur:b.dataset.pur,com:b.dataset.com,run:function(fin){
-  b.dataset.busy='1';var bad=document.documentElement.lang==='en'?'Could not complete. Please try again.':'সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।';
-  fetch('/requests/'+b.dataset.id+'/decide',{method:'POST',credentials:'same-origin',headers:{'X-CSRF':tk,'X-Requested-With':'fetch','Content-Type':'application/x-www-form-urlencoded'},body:'act=approve'})
-  .then(function(r){return r.json()}).then(function(d){
-   if(d&&d.ok){var c=b.closest('.ur-card'),bg=c.querySelector('.ur-b');c.setAttribute('data-s','approved');c.setAttribute('data-g','success');bg.className='ur-b approved';bg.textContent=b.dataset.done;b.remove();chip('pending',-1);chip('success',1);var bar=document.getElementById('urf'),on=bar&&bar.querySelector('button.on');if(on)on.click();fin(true)}
-   else{b.dataset.busy='';fin(false,(d&&d.error)||bad)}}).catch(function(){b.dataset.busy='';fin(false,bad)})}})},true);
+cards.forEach(function(c){var show=f==='all'||c.getAttribute('data-g')===f;c.hidden=!show;if(show)n++});none.hidden=n>0})})()</script><script>(function(){if(window._urInit)return;window._urInit=1;
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a.ur-card');if(a){if(a._nv){e.preventDefault();return}a._nv=1;a.classList.add('prs');setTimeout(function(){a._nv=0;a.classList.remove('prs')},1500)}},true);
 window.addEventListener('pageshow',function(){document.querySelectorAll('a.ur-card').forEach(function(a){a._nv=0;a.classList.remove('prs')})})})()</script>{% endif %}""",
-                active="/requests", rows=rows, kinds=REQ_KIND, labels=REQ_LABEL, cnt=cnt, qk=qk, warns=warnings_for(u["id"]))
+                active="/requests", rows=rows, kinds=REQ_KIND, labels=REQ_LABEL, cnt=cnt, lang=lang, warns=warnings_for(u["id"]))
 
 
 @app.route("/requests/<int:i>", methods=["GET", "POST"])
