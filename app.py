@@ -490,6 +490,8 @@ V5_COLUMNS = [
     ("tickets", "user_unread", "INTEGER DEFAULT 0", "INTEGER DEFAULT 0"), ("tickets", "admin_unread", "INTEGER DEFAULT 0", "INTEGER DEFAULT 0"),
     ("tickets", "last_activity", "TEXT", "TEXT"), ("tickets", "closed_at", "TEXT", "TEXT"), ("tickets", "closed_by", "TEXT", "TEXT"),
     ("ticket_messages", "image", "TEXT", "TEXT"), ("tickets", "agent_id", "INTEGER", "BIGINT"), ("tickets", "agent_name", "TEXT", "TEXT"),
+    ("payment_number_log", "admin_id", "INTEGER", "BIGINT"), ("payment_number_log", "admin_name", "TEXT", "TEXT"),
+    ("payment_number_log", "admin_role", "TEXT", "TEXT"), ("payment_number_log", "ip", "TEXT", "TEXT"),
     # @@COLUMNS
 ]
 # (name, CREATE TABLE template, [index statements], immutable?)  {ID}=primary key, {BIG}=integer ref, {NUM}=money
@@ -1150,7 +1152,7 @@ def _ctx():
     unread = notif_badges().get("*", 0) if u else 0  # same single query that feeds the per-feature badges
     return dict(csrf_token=csrf(), u=u, site=(setting("site_name") or SITE)[:60], unread=unread, money=money, can=has_perm, nb=nb,
                 role_name=ROLES.get(u["role"], "") if u else "", tg=tg_url_active(), tg_label=tg_label(), lang=cur_lang(), rk=req_label, rdt=req_dtype, kycs=kyc_status, kycl=KYC_LABEL, ref_reward=referral_reward_amount,
-                acct_lbl=ACCT_LABEL, mcol=METHOD_COLOR, xc_ok=xc_ok, is_wd=is_wd, ptl=PAY_TYPE_LABEL)
+                acct_lbl=ACCT_LABEL, mcol=METHOD_COLOR, xc_ok=xc_ok, is_wd=is_wd, ptl=PAY_TYPE_LABEL, pn_manage=pn_manage_ok)
 
 
 CSS = """
@@ -1992,6 +1994,14 @@ for _k, _v in {"পেমেন্ট প্রোভাইডার": "Payment 
                "অ্যাডমিনের সতর্কবার্তা": "Admin warning", "এক্সট্রা কমিশন": "Extra commission", "ওয়ালেটে যুক্ত হয়েছে": "Added to your wallet",
                "মোট ওয়ালেটে যুক্ত": "Total added to wallet", "বাতিল ফি": "Cancellation fee", "বাতিলের পর ব্যালেন্স": "Balance after cancellation",
                "হ্যাঁ, বাতিল করুন": "Yes, cancel", "ফিরে যান": "Go back", "অপেক্ষমাণ": "Pending", "সফল": "Success"}.items():
+    EN_PHRASES.setdefault(_k, _v)
+for _k, _v in {
+    "আপনার bKash, Nagad ও Rocket নম্বর এখানে জমা দিন। যোগ করার পর নম্বর নিজে পরিবর্তন বা মুছে ফেলা যায় না — পরিবর্তন দরকার হলে সাপোর্টে যোগাযোগ করুন।":
+        "Submit your bKash, Nagad and Rocket numbers here. Once added, a number cannot be changed or deleted by you — contact support if a change is needed.",
+    "নম্বর পরিবর্তন বা মুছে ফেলার সুযোগ শুধু অ্যাডমিনের। প্রয়োজনে সাপোর্টে যোগাযোগ করুন।":
+        "Only the admin can change or delete a number. Please contact support if needed.",
+    "🔒 শুধু অ্যাডমিন পরিবর্তন করতে পারেন": "🔒 Only the admin can change this",
+}.items():
     EN_PHRASES.setdefault(_k, _v)
 _EN_RE = re.compile(r"(?<![\u0980-\u09FF])(" + "|".join(re.escape(k) for k in sorted(EN_PHRASES, key=len, reverse=True))
                     + r")(?![\u0980-\u09FF])")
@@ -3899,7 +3909,9 @@ TX_ROWS_TPL = """{% for r in lst %}<div class="pr" style="flex-wrap:wrap"><a cla
 PM_CARDS_TPL = """{% for p in pns %}<div class="pm{{' hl' if hl and p['number']==hl and (not hm or p['method']==hm)}}" style="--mc:{{mcol.get(p['method'],'#1E90FF')}}"><div class="pm-h"><span class="pm-b">{{p['method']}}</span><span class="pill">{{acct_lbl.get(p['account_type'],p['account_type'])}}</span></div>
 <div class="pm-r"><div class="pm-n">{{p['number']}}</div><button type="button" class="btn sm s" data-copy="{{p['number']}}">📋 কপি</button></div>
 <div class="k">যোগ: {{(p['created'] or '')[:16]}}{% if p['updated']!=p['created'] %} · আপডেট: {{(p['updated'] or '')[:16]}}{% endif %}{% if hl and p['number']==hl and (not hm or p['method']==hm) %} · <b>✔ এই অনুরোধে ব্যবহৃত</b>{% endif %}</div>
-{% if send_uid and can('requests') %}<div class="uc-a" style="padding:8px 0 0"><a class="btn sm s" href="/admin/requests/new?uid={{send_uid}}&type=client_confirm&pn={{p['id']}}">📨 ডিপোজিট রিকোয়েস্ট</a><a class="btn sm s" href="/admin/requests/new?uid={{send_uid}}&type=admin_review&pn={{p['id']}}">🏧 উইথড্র রিকোয়েস্ট</a></div>{% endif %}</div>{% endfor %}"""
+{% if send_uid and can('requests') %}<div class="uc-a" style="padding:8px 0 0"><a class="btn sm s" href="/admin/requests/new?uid={{send_uid}}&type=client_confirm&pn={{p['id']}}">📨 ডিপোজিট রিকোয়েস্ট</a><a class="btn sm s" href="/admin/requests/new?uid={{send_uid}}&type=admin_review&pn={{p['id']}}">🏧 উইথড্র রিকোয়েস্ট</a></div>{% endif %}
+{% if pn_manage() %}<div class="uc-a" style="padding:8px 0 0"><a class="btn sm s" href="/admin/payment-numbers/{{p['id']}}/edit">✏️ এডিট</a>
+<form method="post" action="/admin/payment-numbers/{{p['id']}}/delete" style="display:contents" data-confirm="{{p['method']}} {{p['number']}} মুছে ফেলবেন? এটি আর ফেরানো যাবে না।"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button class="btn sm r" style="width:100%">🗑 মুছুন</button></form></div>{% endif %}</div>{% endfor %}"""
 
 
 @app.route("/admin/users/<int:i>")
@@ -3991,7 +4003,7 @@ def admin_user(i):
 <p class="k">শুধু এই ইউজারের নিজের যোগ করা নম্বর। এখান থেকেই নম্বর বেছে রিকোয়েস্ট পাঠানো যায়।</p></div>
 {% if not pns %}<div class="card empty">ইউজার এখনো কোনো পেমেন্ট নম্বর যোগ করেননি</div>{% endif %}
 {% set send_uid = (x['id'] if not x['blocked'] else none) %}{% set hl = none %}{% set hm = none %}""" + PM_CARDS_TPL + """
-{% if pn_logs %}<div class="card"><h3 style="margin-top:0">সাম্প্রতিক পরিবর্তন</h3><div class="tw"><table>{% for l in pn_logs %}<tr><td>{{(l['created'] or '')[:16]}}</td><td>{{l['action']}}</td><td>{{l['method']}}/{{l['account_type']}}/{{l['number']}}{% if l['old'] %} ← {{l['old']}}{% endif %}</td></tr>{% endfor %}</table></div></div>{% endif %}
+{% if pn_logs %}<div class="card"><h3 style="margin-top:0">সাম্প্রতিক পরিবর্তন</h3><div class="tw"><table>{% for l in pn_logs %}<tr><td>{{(l['created'] or '')[:16]}}</td><td>{{l['action']}}</td><td>{{l['method']}}/{{l['account_type']}}/{{l['number']}}{% if l['old'] %} ← {{l['old']}}{% endif %}</td><td>{{l['admin_name'] or 'ইউজার'}}</td></tr>{% endfor %}</table></div></div>{% endif %}
 </section>{% endif %}
 
 <section data-tab="tx">
@@ -5597,9 +5609,34 @@ PN_FORM = """<form method="post"><input type="hidden" name="_csrf" value="{{csrf
 <button style="width:100%">{{btn}}</button></form>"""
 
 
-def pn_log(uid, pid, action, m, t, n, old=""):
+def pn_log(uid, pid, action, m, t, n, old="", admin=None):
+    """History row. `admin` (the acting staff user) is recorded with id, name, role and IP for admin edits/deletes."""
+    if admin:
+        db().execute("INSERT INTO payment_number_log(user_id,pn_id,action,method,account_type,number,old,created,admin_id,admin_name,admin_role,ip) "
+                     "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                     (uid, pid, action, m, t, n, old, now(), admin["id"], "%s (#%s)" % (admin["name"], admin["member_id"]), admin["role"], client_ip()))
+        return
     db().execute("INSERT INTO payment_number_log(user_id,pn_id,action,method,account_type,number,old,created) VALUES(?,?,?,?,?,?,?,?)",
                  (uid, pid, action, m, t, n, old, now()))
+
+
+def pn_manage_ok(u=None):
+    """Only Super Admin / Admin who also hold the payment_numbers permission may edit or delete a registered number."""
+    u = u or me()
+    return bool(u and u["is_admin"] and u["role"] in ("super_admin", "admin") and has_perm("payment_numbers", u))
+
+
+def _pn_back(default):
+    """Same-site admin page to return to (from the Referer path); never an external URL."""
+    try:
+        from urllib.parse import urlparse
+        ref = urlparse(request.referrer or "")
+        p = ref.path or ""
+        if p.startswith("/admin/") and not p.startswith("//") and "\\" not in p and ".." not in p and not p.endswith(("/edit", "/delete")):
+            return p + (("?" + ref.query) if ref.query else "")
+    except Exception:
+        pass
+    return default
 
 
 def _pn_input():
@@ -5639,43 +5676,85 @@ def payment_numbers():
             flash("নম্বর সংরক্ষিত হয়েছে।")
         return redirect("/payment-numbers")
     rows = qa("SELECT * FROM payment_numbers WHERE user_id=? ORDER BY id", (u["id"],))
-    return page("""<div class="card"><h2>পেমেন্ট নম্বর ব্যবস্থাপনা</h2><p class="k">আপনার bKash, Nagad ও Rocket নম্বর এখানে জমা দিন ও সম্পাদনা করুন। অ্যাডমিন এগুলো দেখতে পাবেন।</p></div>
+    return page("""<div class="card"><h2>পেমেন্ট নম্বর ব্যবস্থাপনা</h2><p class="k">আপনার bKash, Nagad ও Rocket নম্বর এখানে জমা দিন। যোগ করার পর নম্বর নিজে পরিবর্তন বা মুছে ফেলা যায় না — পরিবর্তন দরকার হলে সাপোর্টে যোগাযোগ করুন।</p></div>
 {% if not rows %}<div class="card empty">এখনো কোনো নম্বর যোগ করা হয়নি</div>{% endif %}
 {% for r in rows %}<div class="card"><div class="row" style="align-items:center"><b>{{r['method']}}</b><span class="pill" style="flex:0">{{tl[r['account_type']]}}</span></div>
 <div style="font-size:18px;margin:4px 0">{{r['number']}}</div><div class="k">যোগ: {{r['created'][:16]}}{% if r['updated']!=r['created'] %} · আপডেট: {{r['updated'][:16]}}{% endif %}</div>
-<a class="btn sm s" href="/payment-numbers/{{r['id']}}/edit" style="margin-top:8px">✏️ সম্পাদনা</a></div>{% endfor %}
+<div class="k" style="margin-top:6px">🔒 শুধু অ্যাডমিন পরিবর্তন করতে পারেন</div></div>{% endfor %}
 <div class="card"><h3>নতুন নম্বর যোগ করুন</h3>""" + PN_FORM + """</div>""",
                 active="/account", rows=rows, tl=ACCT_LABEL, methods=METHODS, types=ACCT_TYPES, btn="যোগ করুন",
                 v=dict(method="bKash", account_type="Personal", number=""))
 
 
 @app.route("/payment-numbers/<int:i>/edit", methods=["GET", "POST"])
+@app.route("/payment-numbers/<int:i>/delete", methods=["GET", "POST"])
 @customer_required
-def payment_number_edit(i):
-    u = me()
-    r = q1("SELECT * FROM payment_numbers WHERE id=? AND user_id=?", (i, u["id"]))
+def payment_number_user_locked(i):
+    """Users can no longer edit or delete a registered number (old bookmarks land here); only an admin can. Nothing is changed."""
+    err("নম্বর পরিবর্তন বা মুছে ফেলার সুযোগ শুধু অ্যাডমিনের। প্রয়োজনে সাপোর্টে যোগাযোগ করুন।")
+    return redirect("/payment-numbers")
+
+
+@app.route("/admin/payment-numbers/<int:i>/edit", methods=["GET", "POST"])
+@staff_required("payment_numbers")
+def admin_payment_number_edit(i):
+    a = me()
+    if not pn_manage_ok(a):
+        abort(403)
+    r = q1("SELECT p.*,u.name,u.member_id,u.phone FROM payment_numbers p JOIN users u ON u.id=p.user_id WHERE p.id=? AND u.is_admin=0", (i,))
     if not r:
         abort(404)
+    default_back = "/admin/payment-numbers?q=" + r["member_id"]
     if request.method == "POST":
+        back = request.form.get("back") or default_back
+        if not (back.startswith("/admin/") and not back.startswith("//") and "\\" not in back and "\n" not in back and "\r" not in back):
+            back = default_back
         d = _pn_input()
         if not d:
-            err("মাধ্যম, অ্যাকাউন্টের ধরন ও সঠিক ১১ ডিজিটের নম্বর দিন।"); return redirect("/payment-numbers/%d/edit" % i)
-        m, t, n = d
-        if (m, t, n) == (r["method"], r["account_type"], r["number"]):
-            flash("কোনো পরিবর্তন নেই।"); return redirect("/payment-numbers")
+            err("মাধ্যম, অ্যাকাউন্টের ধরন ও সঠিক ১১ ডিজিটের নম্বর দিন।"); return redirect("/admin/payment-numbers/%d/edit" % i)
+        m, t_, n = d
+        if (m, t_, n) == (r["method"], r["account_type"], r["number"]):
+            flash("কোনো পরিবর্তন নেই।"); return redirect(back)
         try:
             with atomic():
-                db().execute("UPDATE payment_numbers SET method=?, account_type=?, number=?, updated=? WHERE id=? AND user_id=?",
-                             (m, t, n, now(), i, u["id"]))
-                pn_log(u["id"], i, "edit", m, t, n, "%s/%s/%s" % (r["method"], r["account_type"], r["number"]))
-                audit("pn_edit", "user#%d pn#%d %s/%s/%s -> %s/%s/%s" % (u["id"], i, r["method"], r["account_type"], r["number"], m, t, n))
+                cur = db().execute("UPDATE payment_numbers SET method=?, account_type=?, number=?, updated=? WHERE id=?", (m, t_, n, now(), i))
+                if cur.rowcount != 1:
+                    raise LookupError
+                pn_log(r["user_id"], i, "admin_edit", m, t_, n, "%s/%s/%s" % (r["method"], r["account_type"], r["number"]), admin=a)
+                audit("pn_admin_edit", "user#%d pn#%d %s/%s/%s -> %s/%s/%s" % (r["user_id"], i, r["method"], r["account_type"], r["number"], m, t_, n))
         except INTEGRITY:
-            err("এই মাধ্যমে এই নম্বরটি আগেই যোগ করা আছে।"); return redirect("/payment-numbers/%d/edit" % i)
-        alert_admins("পেমেন্ট নম্বর আপডেট", "#%s %s — %s (%s) %s" % (u["member_id"], u["name"], m, t, n),
-                     "/admin/payment-numbers?q=" + u["member_id"], "payment_numbers")
-        flash("নম্বর আপডেট হয়েছে।"); return redirect("/payment-numbers")
-    return page("""<div class="card"><h2>নম্বর সম্পাদনা</h2>""" + PN_FORM + """<a class="btn s" href="/payment-numbers" style="width:100%;margin-top:10px">← ফিরে যান</a></div>""",
-                active="/account", tl=ACCT_LABEL, methods=METHODS, types=ACCT_TYPES, btn="আপডেট করুন", v=dict(r))
+            err("এই ইউজারের এই মাধ্যমে এই নম্বরটি আগেই আছে।"); return redirect("/admin/payment-numbers/%d/edit" % i)
+        except LookupError:
+            abort(404)
+        flash("পেমেন্ট নম্বর আপডেট হয়েছে। পরিবর্তনের রেকর্ড সংরক্ষিত হয়েছে।"); return redirect(back)
+    return page("""<div class="card"><h2>✏️ পেমেন্ট নম্বর এডিট (অ্যাডমিন)</h2>
+<p class="k">ইউজার: <a href="/admin/users/{{r['user_id']}}">#{{r['member_id']}} {{r['name']}}</a> · {{r['phone']}}</p>
+<p class="k">বর্তমান: {{r['method']}} · {{tl[r['account_type']]}} · {{r['number']}}</p>
+<form method="post" data-confirm="এই পেমেন্ট নম্বরের তথ্য পরিবর্তন করবেন? পরিবর্তনের সময় ও আপনার পরিচয় রেকর্ড হবে।"><input type="hidden" name="_csrf" value="{{csrf_token}}"><input type="hidden" name="back" value="{{back}}">
+<label>মাধ্যম</label><select name="method">{% for m in methods %}<option value="{{m}}" {{'selected' if m==r['method']}}>{{m}}</option>{% endfor %}</select>
+<label>অ্যাকাউন্টের ধরন</label><select name="account_type">{% for t in types %}<option value="{{t}}" {{'selected' if t==r['account_type']}}>{{tl[t]}} ({{t}})</option>{% endfor %}</select>
+<label>মোবাইল নম্বর (১১ ডিজিট)</label><input name="number" inputmode="numeric" maxlength="11" required value="{{r['number']}}">
+<button style="width:100%">আপডেট করুন</button></form>
+<a class="btn s" href="{{back}}" style="width:100%;margin-top:10px">← ফিরে যান</a></div>""",
+                active="/admin/payment-numbers", r=r, tl=ACCT_LABEL, methods=METHODS, types=ACCT_TYPES, back=_pn_back(default_back))
+
+
+@app.route("/admin/payment-numbers/<int:i>/delete", methods=["POST"])
+@staff_required("payment_numbers")
+def admin_payment_number_delete(i):
+    a = me()
+    if not pn_manage_ok(a):
+        abort(403)
+    r = q1("SELECT p.*,u.member_id FROM payment_numbers p JOIN users u ON u.id=p.user_id WHERE p.id=? AND u.is_admin=0", (i,))
+    if not r:
+        abort(404)
+    back = _pn_back("/admin/payment-numbers?q=" + r["member_id"])
+    with atomic():  # snapshot goes to the history first, then the row is removed; transactions / requests keep their own copies of method+number
+        pn_log(r["user_id"], i, "admin_delete", r["method"], r["account_type"], r["number"], "", admin=a)
+        db().execute("DELETE FROM payment_numbers WHERE id=?", (i,))
+        audit("pn_admin_delete", "user#%d pn#%d %s/%s/%s" % (r["user_id"], i, r["method"], r["account_type"], r["number"]))
+    flash("পেমেন্ট নম্বর মুছে ফেলা হয়েছে। রেকর্ড সংরক্ষিত হয়েছে।")
+    return redirect(back)
 
 
 @app.route("/admin/payment-numbers")
@@ -5705,9 +5784,11 @@ def admin_payment_numbers():
 {% for r in rows %}<div class="card"><div class="row" style="align-items:center"><b>{{r['method']}} · {{tl[r['account_type']]}}</b></div>
 <div style="font-size:18px;margin:4px 0">{{r['number']}}</div>
 <div class="k"><a href="/admin/users/{{r['user_id']}}">#{{r['member_id']}} {{r['name']}}</a> · {{r['phone']}}</div>
-<div class="k">জমা: {{r['created'][:16]}} · আপডেট: {{r['updated'][:16]}}</div></div>{% endfor %}""" + PAGER + """
+<div class="k">জমা: {{r['created'][:16]}} · আপডেট: {{r['updated'][:16]}}</div>
+{% if pn_manage() %}<div class="uc-a" style="padding:8px 0 0"><a class="btn sm s" href="/admin/payment-numbers/{{r['id']}}/edit">✏️ এডিট</a>
+<form method="post" action="/admin/payment-numbers/{{r['id']}}/delete" style="display:contents" data-confirm="{{r['method']}} {{r['number']}} ({{r['name']}}) মুছে ফেলবেন? এটি আর ফেরানো যাবে না।"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button class="btn sm r" style="width:100%">🗑 মুছুন</button></form></div>{% endif %}</div>{% endfor %}""" + PAGER + """
 {% if logs %}<div class="card"><h3>সাম্প্রতিক পরিবর্তন</h3><div class="tw"><table>{% for l in logs %}<tr><td>{{(l['created'] or '')[:16]}}</td><td>#{{l['member_id']}} {{l['name']}}</td>
-<td>{{l['action']}}</td><td>{{l['method']}}/{{l['account_type']}}/{{l['number']}}{% if l['old'] %} ← {{l['old']}}{% endif %}</td></tr>{% endfor %}</table></div></div>{% endif %}""",
+<td>{{l['action']}}</td><td>{{l['method']}}/{{l['account_type']}}/{{l['number']}}{% if l['old'] %} ← {{l['old']}}{% endif %}</td><td>{{l['admin_name'] or 'ইউজার'}}</td></tr>{% endfor %}</table></div></div>{% endif %}""",
                 active="/admin/payment-numbers", rows=rows, logs=logs, q=q, m=m, t=t, tl=ACCT_LABEL, methods=METHODS, types=ACCT_TYPES, pg=pg)
 
 
