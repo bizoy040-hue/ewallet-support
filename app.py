@@ -1486,11 +1486,12 @@ body.adm-on .pn-m{color:var(--mc,var(--b));font-size:14px;font-weight:700}
 body.adm-on .pn-num{font-size:20px;font-weight:700;letter-spacing:.4px;margin:2px 0 6px;word-break:break-all}
 body.adm-on .pn-sel{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 body.adm-on .pn-sel select{margin-bottom:8px}
-body.adm-on .pn-act{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--ln)}
-body.adm-on .pn-act form{margin:0;flex:none;display:block}
-body.adm-on .pn-act .pn-ed,body.adm-on .pn-act .pn-del{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:auto;height:32px;min-height:0;padding:0 14px;margin:0;font:inherit;font-size:13px;font-weight:600;line-height:1;border-radius:8px;background:transparent;background-image:none;color:var(--tx);border:1px solid var(--ln);box-shadow:none;text-decoration:none}
-body.adm-on .pn-act .pn-del{color:#dc2626;border-color:#dc262655}
+body.adm-on .pn-act{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--ln)}
+body.adm-on .pn-act form{margin:0;flex:none;display:flex;align-items:center}
+body.adm-on .pn-act .pn-ed,body.adm-on .pn-act .pn-del{display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;width:auto;min-width:68px;height:28px;min-height:0;padding:0 11px;margin:0;font:inherit;font-size:12px;font-weight:600;line-height:1;letter-spacing:.1px;white-space:nowrap;border-radius:7px;background:transparent;background-image:none;color:var(--tx);border:1px solid var(--ln);box-shadow:none;text-decoration:none;cursor:pointer;-webkit-appearance:none;appearance:none;transition:background .15s ease,border-color .15s ease,color .15s ease}
+body.adm-on .pn-act .pn-del{color:#dc2626;border-color:#dc262644}
 body.adm-on .pn-act .pn-ed:active,body.adm-on .pn-act .pn-del:active{background:var(--cd2);transform:none;filter:none}
+@media(hover:hover){body.adm-on .pn-act .pn-ed:hover{background:var(--cd2)}body.adm-on .pn-act .pn-del:hover{background:#dc26260f;border-color:#dc262677}}
 @media(max-width:380px){body.adm-on main{padding:10px}body.adm-on .pn-num{font-size:18px}}
 """
 
@@ -2059,8 +2060,6 @@ for _k, _v in {"পেমেন্ট প্রোভাইডার": "Payment 
 for _k, _v in {
     "আপনার bKash, Nagad ও Rocket নম্বর এখানে জমা দিন। যোগ করার পর নম্বর নিজে পরিবর্তন বা মুছে ফেলা যায় না — পরিবর্তন দরকার হলে সাপোর্টে যোগাযোগ করুন।":
         "Submit your bKash, Nagad and Rocket numbers here. Once added, a number cannot be changed or deleted by you — contact support if a change is needed.",
-    "নম্বর পরিবর্তন বা মুছে ফেলার সুযোগ শুধু অ্যাডমিনের। প্রয়োজনে সাপোর্টে যোগাযোগ করুন।":
-        "Only the admin can change or delete a number. Please contact support if needed.",
 }.items():
     EN_PHRASES.setdefault(_k, _v)
 _EN_RE = re.compile(r"(?<![\u0980-\u09FF])(" + "|".join(re.escape(k) for k in sorted(EN_PHRASES, key=len, reverse=True))
@@ -5751,7 +5750,6 @@ def payment_numbers():
 @customer_required
 def payment_number_user_locked(i):
     """Users can no longer edit or delete a registered number (old bookmarks land here); only an admin can. Nothing is changed."""
-    err("নম্বর পরিবর্তন বা মুছে ফেলার সুযোগ শুধু অ্যাডমিনের। প্রয়োজনে সাপোর্টে যোগাযোগ করুন।")
     return redirect("/payment-numbers")
 
 
