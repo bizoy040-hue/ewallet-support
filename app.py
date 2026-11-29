@@ -672,7 +672,7 @@ def _prebackup(c):
 
 def _seed_defaults(c):
     defaults = {"bkash": "", "nagad": "", "rocket": "", "min_deposit": "50", "min_withdraw": "100",
-                "telegram_url": "", "tg_enabled": "1", "tg_username": "", "tg_label_bn": "", "tg_label_en": "", "welcome": WELCOME_DEFAULT, "commission_note": "", "referral_bonus": "50",
+                "telegram_url": "", "tg_enabled": "1", "tg_username": "", "tg_label_bn": "", "tg_label_en": "", "welcome": WELCOME_DEFAULT, "commission_note": "", "referral_bonus": "300",
                 "site_name": SITE, "default_theme": "auto", "signup_open": "1", "notif_sound": "1", "req_expiry_hours": "24",
                 "comm_rate_default": "5", "comm_rate_max": "10", "report_tz_hours": "6", "req_cancel_fee": "100"}
     for k, v in defaults.items():
@@ -697,6 +697,14 @@ def _comm_rates_v9(c):
         c.execute("UPDATE users SET vip_rate=7.5 WHERE vip_level='gold'")  # display copy only; the live rate comes from level_rate()
         c.execute("UPDATE vip_applications SET rate=7.5 WHERE level='gold' AND status='pending'")
         c.execute("INSERT OR REPLACE INTO meta VALUES('comm_rates_v9',?)", (now(),))
+
+
+def _referral_bonus_v300(c):
+    """One-time: the active referral reward becomes 300 BDT (was 50). Runs once; later changes in /admin/referral-rewards are never overwritten.
+    Payout stays exactly-once per referral (referrals.referred_id UNIQUE + status guard + ledger idem), so no referral can be paid twice."""
+    if not c.execute("SELECT 1 FROM meta WHERE k='referral_bonus_v300'").fetchone():
+        c.execute("INSERT OR REPLACE INTO settings VALUES('referral_bonus','300.00')")
+        c.execute("INSERT OR REPLACE INTO meta VALUES('referral_bonus_v300',?)", (now(),))
 
 
 def _sync_admin(c):
@@ -736,6 +744,7 @@ def migrate_pg():
             _seed_defaults(c)
             _comm_rates_v8(c)
             _comm_rates_v9(c)
+            _referral_bonus_v300(c)
             c.execute("INSERT OR REPLACE INTO meta VALUES('schema_version',?)", (str(SCHEMA_VERSION),))
             _sync_admin(c)
             c.execute("COMMIT")
@@ -876,6 +885,7 @@ def migrate():
     _seed_defaults(c)
     _comm_rates_v8(c)
     _comm_rates_v9(c)
+    _referral_bonus_v300(c)
     _ov = c.execute("SELECT v FROM meta WHERE k='schema_version'").fetchone()
     if _ov and str(_ov[0]).isdigit() and int(_ov[0]) < 4:  # one-time: existing 'admin' staff get the two new permissions
         for r in c.execute("SELECT id,perms FROM users WHERE role='admin'").fetchall():
@@ -1365,7 +1375,7 @@ th{color:var(--thf)}
 .nav{border-top-color:#3A3A3A}
 .pmc span>b{color:var(--thf)!important}
 /* admin: no black / dark blocks */
-body.adm-on .dm{background:#6F520066}
+body.adm-on .dm{background:rgba(18,14,4,.62)}
 body.adm-on .sc-bar button.ok,body.adm-on .sc-r.me .sc-b,body.adm-on .sc-send,body.adm-on .sc-go{background:#047857!important;color:#fff!important}
 body.adm-on .sc-dot.off{background:#B9B09A!important}
 /* approve / paid / confirm button always on the right */
@@ -1375,6 +1385,29 @@ button[data-do=approve],button[data-do=paid],button[name=act][value=approve],but
 .tkr-b{width:20px;height:20px;font-size:11px;line-height:1;box-shadow:none}
 .tkr-w{line-height:1;display:flex;align-items:center}
 .tkr-t{font-size:13px;line-height:20px;height:20px;padding-top:0;padding-bottom:0;margin:0;font-weight:600}
+/* custom confirm modal (replaces the browser confirm() popup) */
+.cfm{position:fixed;inset:0;z-index:2100;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(18,14,4,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .2s ease}
+.cfm.in{opacity:1}
+.cfm .cfm-box{width:100%;max-width:360px;max-height:86vh;max-height:86dvh;overflow-y:auto;box-sizing:border-box;padding:24px 20px 18px;border-radius:22px;background:linear-gradient(160deg,#FFFEFA,#F8F3E4);color:#29251D;border:1px solid #EAE3D3;box-shadow:0 24px 60px -18px rgba(0,0,0,.55);opacity:0;transform:translateY(12px) scale(.92);transition:transform .26s cubic-bezier(.2,.9,.3,1.15),opacity .2s ease}
+.cfm.in .cfm-box{opacity:1;transform:none}
+.cfm .cfm-ic{width:54px;height:54px;margin:0 auto 12px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;line-height:1;background:#D1FAE5;color:#047857}
+.cfm .cfm-ic.neu{background:#FBF3D9;color:#6F5200}.cfm .cfm-ic.bad{background:#FEE2E2;color:#B91C1C}
+.cfm .cfm-t{margin:0 0 6px;text-align:center;font-size:19px;line-height:1.3;color:#29251D}
+.cfm .cfm-m{margin:0 0 14px;text-align:center;font-size:14px;line-height:1.55;color:#514A3D;overflow-wrap:anywhere}
+.cfm .cfm-dl{margin:0 0 16px;border:1px solid #EAE3D3;border-radius:14px;background:#fff;overflow:hidden}
+.cfm .cfm-dl>div{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 12px}
+.cfm .cfm-dl>div+div{border-top:1px solid #EFE8D6}
+.cfm .cfm-dl dt{flex:none;margin:0;font-size:12.5px;color:#6B6254}
+.cfm .cfm-dl dd{margin:0;min-width:0;text-align:right;font-size:14.5px;font-weight:700;color:#29251D;overflow-wrap:anywhere;white-space:pre-line}
+.cfm .cfm-btns{display:flex;gap:10px}
+.cfm .cfm-btns button{flex:1;width:auto;min-height:46px;margin:0;padding:0 12px;border:0;border-radius:14px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:none;transition:transform .12s ease,filter .12s ease}
+.cfm .cfm-btns button:active{transform:scale(.97)}
+.cfm .cfm-no{background:#ECE8DD;color:#3B3629}
+.cfm .cfm-ok{background:linear-gradient(135deg,#10B981,#059669);color:#fff}
+.cfm .cfm-ok.bad{background:linear-gradient(135deg,#EF4444,#DC2626);color:#fff}
+.cfm .cfm-ok.neu{background:linear-gradient(135deg,#E6C75A,#D4AF37);color:#29251D}
+body.cfm-on{overflow:hidden}
+@media(prefers-reduced-motion:reduce){.cfm,.cfm .cfm-box{transition:none}}
 """
 
 JS = """
@@ -1393,9 +1426,29 @@ document.addEventListener('touchstart',function(){},{passive:true});
  function off(){if(el){var t=el;el=null;setTimeout(function(){t.classList.remove('prs')},140)}}
  document.addEventListener('pointerdown',on,{passive:true});
  ['pointerup','pointercancel','pointerleave','dragstart'].forEach(function(k){document.addEventListener(k,off,true)});document.addEventListener('scroll',off,true)})();
+var _lb=null;document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(b&&b.form)_lb=b},true);
+function cfmAsk(f,s,c){if(document.querySelector('.cfm'))return;
+ var EN=document.documentElement.lang==='en',v=s&&s.value||'',k=v==='approve'?'ok':(v==='reject'?'bad':'neu'),amt=f.getAttribute('data-cf-amt'),prev=document.activeElement,
+ T={ok:EN?'Confirm approval':'অনুমোদন নিশ্চিত করুন',bad:EN?'Reject this request?':'অনুরোধ বাতিল করবেন?',neu:EN?'Please confirm':'নিশ্চিত করুন'},
+ B={ok:EN?'Approve':'অনুমোদন করুন',bad:EN?'Yes, reject':'হ্যাঁ, বাতিল করুন',neu:EN?'Confirm':'নিশ্চিত করুন'},
+ I={ok:'✓',bad:'✕',neu:'?'},msg=c;
+ if(amt!==null)msg=k==='bad'?(EN?'Your balance will not change.':'আপনার ব্যালেন্স অপরিবর্তিত থাকবে।'):(EN?'Review the details below before approving.':'অনুমোদনের আগে নিচের তথ্য দেখে নিন।');
+ else if(/^(নিশ্চিত|confirm|sure)[ ]*[?]?$/i.test(c))msg='';
+ function el(t,cl,tx){var d=document.createElement(t);if(cl)d.className=cl;if(tx)d.textContent=tx;return d}
+ var o=el('div','cfm'),bx=el('div','cfm-box'),ic=el('div','cfm-ic '+k,I[k]),h=el('h3','cfm-t',T[k]),no=el('button','cfm-no',EN?'Cancel':'ক্যানসেল'),ok=el('button','cfm-ok '+k,B[k]),bt=el('div','cfm-btns');
+ o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');ic.setAttribute('aria-hidden','true');no.type='button';ok.type='button';
+ bx.appendChild(ic);bx.appendChild(h);if(msg)bx.appendChild(el('p','cfm-m',msg));
+ if(amt!==null){var dl=el('dl','cfm-dl');[[EN?'Amount':'মূল পরিমাণ',amt],[EN?'Purpose':'উদ্দেশ্য',f.getAttribute('data-cf-pur')],[EN?'Commission':'কমিশন',f.getAttribute('data-cf-com')]].forEach(function(r){if(!r[1])return;var d=el('div');d.appendChild(el('dt','',r[0]));d.appendChild(el('dd','',r[1]));dl.appendChild(d)});bx.appendChild(dl)}
+ bt.appendChild(no);bt.appendChild(ok);bx.appendChild(bt);o.appendChild(bx);document.body.appendChild(o);document.body.classList.add('cfm-on');
+ function close(go){document.removeEventListener('keydown',kd,true);o.classList.remove('in');document.body.classList.remove('cfm-on');setTimeout(function(){if(o.parentNode)o.parentNode.removeChild(o)},200);
+  if(go){f.dataset.cfok='1';if(f.requestSubmit)f.requestSubmit(s||undefined);else{if(s&&s.name){var hd=document.createElement('input');hd.type='hidden';hd.name=s.name;hd.value=s.value;f.appendChild(hd)}f.dataset.cfok='';f.dataset.sub='1';ldShow();f.submit()}}
+  else if(prev&&prev.focus){try{prev.focus()}catch(x){}}}
+ function kd(e){if(e.key==='Escape'){e.preventDefault();close(false)}else if(e.key==='Tab'){e.preventDefault();(document.activeElement===no?ok:no).focus()}}
+ document.addEventListener('keydown',kd,true);no.addEventListener('click',function(){close(false)});ok.addEventListener('click',function(){close(true)});o.addEventListener('click',function(e){if(e.target===o)close(false)});
+ void o.offsetWidth;o.classList.add('in');no.focus()}
 document.addEventListener('submit',function(e){var f=e.target,c=f.dataset.confirm;
  if(e.defaultPrevented)return;
- if(c&&!confirm(c)){e.preventDefault();return}
+ if(c){if(f.dataset.cfok==='1'){f.dataset.cfok=''}else{e.preventDefault();if(f.dataset.sub!=='1')cfmAsk(f,e.submitter||(_lb&&_lb.form===f?_lb:null),c);return}}
  if(f.dataset.sub==='1'){e.preventDefault();return}
  f.dataset.sub='1';setTimeout(function(){f.dataset.sub=''},15000);
  ldShow();
@@ -3640,12 +3693,12 @@ details.dt>summary{cursor:pointer;font-weight:700;padding:13px 0;list-style:none
 details.dt>summary::-webkit-details-marker{display:none}
 details.dt[open]>summary{border-bottom:1px solid var(--ln);margin-bottom:10px}
 details.dt .inn{padding-bottom:12px}
-.dm{position:fixed;inset:0;background:#D4AF3799;display:flex;align-items:flex-end;justify-content:center;z-index:60}
+.dm{position:fixed;inset:0;background:rgba(18,14,4,.62);display:flex;align-items:flex-end;justify-content:center;z-index:60}
 .dm-box{background:var(--card);width:100%;max-width:620px;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:88vh;overflow:auto;box-shadow:0 -12px 30px #00000055}
 .dm-box h3{margin:0 0 8px}
 .dm-dl{margin:0 0 10px}.dm-dl>div{display:flex;gap:10px;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--ln)}
 .dm-dl dt{flex:0 0 36%;color:var(--mut);font-size:13px}.dm-dl dd{margin:0;flex:1;text-align:right;font-size:14px;word-break:break-word}
-.dm-note{background:var(--aq);color:#F5F4EF;border-radius:12px;padding:9px 12px;font-size:13px;margin:8px 0}
+.dm-note{background:#FBF3D9;color:#29251D;border:1px solid #E3D9BE;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.55;margin:8px 0;overflow-wrap:anywhere}
 .dm-warn{background:#4A3512;color:#FCD34D;border-radius:12px;padding:9px 12px;font-size:13px;margin:8px 0}
 .dm-err{background:#4A1D24;color:#FCA5A5;border-radius:12px;padding:9px 12px;font-size:13px;margin:8px 0}
 .dm-btns{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:10px}
@@ -5826,13 +5879,13 @@ def _confirm_view(r, u):
 {% if r['expires_at'] and r['status']=='pending' %}<div><dt>⏳ মেয়াদ</dt><dd>{{r['expires_at'][:16]}} (UTC)</dd></div>{% endif %}</dl>
 <div class="tw" style="margin-top:8px"><table>
 <tr><td>মূল পরিমাণ (আপনার ওয়ালেট থেকে কাটা হবে)</td><td><b>− ৳ {{money(principal)}}</b></td></tr>
-<tr><td>কমিশন ({{'%g'|format(r['commission_rate'] or 0)}}%) — কোম্পানির প্রচারণা পুল থেকে যুক্ত হবে</td><td><b>+ ৳ {{money(com)}}</b></td></tr>
+<tr><td>কমিশন ({{'%g'|format(r['commission_rate'] or 0)}}%)</td><td><b>+ ৳ {{money(com)}}</b></td></tr>
 <tr><td>নিট ওয়ালেট পরিবর্তন</td><td><b>− ৳ {{money(principal-com)}}</b></td></tr>
 <tr><td>বর্তমান ব্যালেন্স</td><td>৳ {{money(bal)}}</td></tr>
 <tr><td>অনুমোদনের পর ব্যালেন্স</td><td>৳ {{money(bal-principal+com)}}</td></tr></table></div>
 <div class="k" style="margin-top:8px">অনুমোদন করলে সঙ্গে সঙ্গে সম্পন্ন হবে; আর কোনো অ্যাডমিন অনুমোদন লাগবে না। বাতিল করলে আপনার ব্যালেন্স অপরিবর্তিত থাকবে।</div></div>
 {% if r['status']=='pending' %}<div class="card">{% if bal < principal %}<div class="msg error">আপনার ব্যালেন্স এই অনুরোধের জন্য পর্যাপ্ত নয়।</div>{% endif %}
-<form method="post" action="/requests/{{r['id']}}/decide" data-confirm="উদ্দেশ্য, মূল পরিমাণ ও কমিশন দেখে নিশ্চিত?"><input type="hidden" name="_csrf" value="{{csrf_token}}">
+<form method="post" action="/requests/{{r['id']}}/decide" data-confirm="উদ্দেশ্য, মূল পরিমাণ ও কমিশন দেখে নিশ্চিত?" data-cf-amt="৳ {{money(principal)}}" data-cf-pur="{{pur}}" data-cf-com="৳ {{money(com)}} ({{'%g'|format(r['commission_rate'] or 0)}}%)"><input type="hidden" name="_csrf" value="{{csrf_token}}">
 <div class="row"><button name="act" value="approve" class="btn g" {{'disabled' if bal < principal}}>✅ অনুমোদন করুন</button><button name="act" value="reject" class="btn r">❌ বাতিল করুন</button></div></form></div>{% endif %}
 <a class="btn s" href="/requests" style="width:100%">← সব অনুরোধ</a></div>""", active="/requests", r=r, pur=pur, principal=principal, com=com, bal=bal, labels=REQ_LABEL)
 
@@ -6403,7 +6456,7 @@ def admin_request_new():
 <label>Order ID (ফাঁকা রাখলে স্বয়ংক্রিয়)</label><input name="order_id" maxlength="32" value="{{oid}}" autocapitalize="characters">
 <label>মেয়াদ (ঘণ্টা; ০ = মেয়াদ নেই)</label><input name="hours" type="number" min="0" max="720" value="{{dh}}"></div></details>
 <button type="button" class="btn" id="rv" style="width:100%">🔍 পর্যালোচনা করুন</button>
-<div class="k" style="margin-top:6px">পাঠানোর আগে সব তথ্য একবার দেখানো হবে। শুধু অনুরোধ পাঠালে কোনো টাকা, কমিশন বা লেজার এন্ট্রি তৈরি হয় না।</div></div></form></div>
+</div></form></div>
 <div class="dm" id="rmod" hidden><div class="dm-box"><h3>📋 পাঠানোর আগে দেখে নিন</h3><div id="rbody"></div>
 <div class="dm-btns"><button type="button" class="btn s" id="rback">← সম্পাদনা</button><button type="button" class="btn g" id="rsend">📨 নিশ্চিত করে পাঠান</button></div></div></div>
 <script>(function(){var $=function(i){return document.getElementById(i)},f=$('rf');if(!f)return;""" + PN_JS + """
@@ -7276,9 +7329,9 @@ def parse_reward(v):
 
 
 def referral_reward_amount():
-    """The currently active reward (settings.referral_bonus; default 50 BDT)."""
+    """The currently active reward (settings.referral_bonus; default 300 BDT)."""
     r = q1("SELECT v FROM settings WHERE k='referral_bonus'")
-    return parse_reward(r["v"] if r else "50") or 50.0
+    return parse_reward(r["v"] if r else "300") or 300.0
 
 
 def _add_money_count(uid, tx_id=0, req_id=0):
