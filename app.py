@@ -1432,6 +1432,46 @@ button[data-do=approve],button[data-do=paid],button[name=act][value=approve],but
 .cfm.apv .cfm-ok .sp{border-color:#3F300044;border-top-color:#3F3000}
 body.cfm-on{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.cfm,.cfm .cfm-box{transition:none}}
+
+/* ---- Admin panel: minimal, smooth, professional (same colour theme; admin pages only) ---- */
+body.adm-on{padding-bottom:28px}
+body.adm-on main{max-width:720px;padding:12px 14px}
+body.adm-on .top{box-shadow:none}
+body.adm-on .adm{gap:6px;margin-bottom:10px}
+body.adm-on .adm a.t{min-height:34px;padding:0 12px;font-size:13px;font-weight:600;border-radius:10px;border-color:transparent!important;box-shadow:none}
+body.adm-on .card:not(.hero),body.adm-on .uc,body.adm-on .pm,body.adm-on .pr,body.adm-on .rq-card,body.adm-on .ur-card,body.adm-on .rc,body.adm-on .mt,body.adm-on .hxc{box-shadow:none;border-color:transparent;border-color:color-mix(in srgb,var(--ln) 40%,transparent);border-radius:14px;background-image:none}
+body.adm-on .card:not(.hero){padding:14px 16px;margin-bottom:10px}
+body.adm-on .uc{border-left-width:3px}
+body.adm-on .pm{border-left-width:3px;padding:12px 14px}
+body.adm-on .pm.hl{outline-width:1px}
+body.adm-on .card h2{font-size:18px;margin:0 0 6px;font-weight:700}
+body.adm-on .card h3{font-size:15px;font-weight:700}
+body.adm-on .k{font-size:12.5px;line-height:1.5}
+body.adm-on .btn,body.adm-on button{box-shadow:none;border-radius:10px;font-weight:600}
+body.adm-on .btn.r{background:#dc2626}
+body.adm-on .btn:active,body.adm-on button:active{box-shadow:none}
+body.adm-on .btn.sm{padding:7px 12px;font-size:13px}
+body.adm-on .uc-a{gap:8px;padding:0 14px 12px}
+body.adm-on .qa .btn{min-height:56px;border-radius:12px}
+body.adm-on .chips button,body.adm-on .tabs button{border-width:1px;border-color:transparent;background:var(--cd2);font-weight:600}
+body.adm-on .chips button.on,body.adm-on .tabs button.on{background:var(--b);border-color:var(--b)}
+body.adm-on input,body.adm-on select,body.adm-on textarea{border-radius:10px;padding:10px 12px;margin:4px 0 10px;border-color:color-mix(in srgb,var(--ln) 70%,transparent)}
+body.adm-on th{background:transparent;font-weight:600;color:var(--mut);border-bottom-color:var(--ln)}
+body.adm-on td{border-bottom-color:color-mix(in srgb,var(--ln) 45%,transparent)}
+body.adm-on tbody tr:hover td{background:transparent}
+body.adm-on .msg{border-radius:10px;box-shadow:none}
+body.adm-on .pn-c{padding:14px 16px}
+body.adm-on .pn-top{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+body.adm-on .pn-m{color:var(--mc,#D4AF37);font-size:14px;font-weight:700}
+body.adm-on .pn-num{font-size:20px;font-weight:700;letter-spacing:.4px;margin:2px 0 6px;word-break:break-all}
+body.adm-on .pn-act{display:flex;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ln) 40%,transparent)}
+body.adm-on .pn-act form{flex:1;margin:0;display:flex}
+body.adm-on .pn-act .pn-ed,body.adm-on .pn-act .pn-del{flex:1;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:38px;padding:0 10px;font-size:13.5px;font-weight:600;border-radius:10px;background:transparent;color:var(--tx);border:1px solid var(--ln);box-shadow:none}
+body.adm-on .pn-act .pn-del{color:#dc2626;border-color:#dc262666}
+body.adm-on .pn-act .pn-ed:active,body.adm-on .pn-act .pn-del:active{background:var(--cd2)}
+body.adm-on .pn-sel{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+body.adm-on .pn-sel select{margin-bottom:8px}
+@media(max-width:380px){body.adm-on main{padding:10px}body.adm-on .pn-num{font-size:18px}}
 """
 
 JS = """
@@ -2000,7 +2040,6 @@ for _k, _v in {
         "Submit your bKash, Nagad and Rocket numbers here. Once added, a number cannot be changed or deleted by you — contact support if a change is needed.",
     "নম্বর পরিবর্তন বা মুছে ফেলার সুযোগ শুধু অ্যাডমিনের। প্রয়োজনে সাপোর্টে যোগাযোগ করুন।":
         "Only the admin can change or delete a number. Please contact support if needed.",
-    "🔒 শুধু অ্যাডমিন পরিবর্তন করতে পারেন": "🔒 Only the admin can change this",
 }.items():
     EN_PHRASES.setdefault(_k, _v)
 _EN_RE = re.compile(r"(?<![\u0980-\u09FF])(" + "|".join(re.escape(k) for k in sorted(EN_PHRASES, key=len, reverse=True))
@@ -3910,8 +3949,8 @@ PM_CARDS_TPL = """{% for p in pns %}<div class="pm{{' hl' if hl and p['number']=
 <div class="pm-r"><div class="pm-n">{{p['number']}}</div><button type="button" class="btn sm s" data-copy="{{p['number']}}">📋 কপি</button></div>
 <div class="k">যোগ: {{(p['created'] or '')[:16]}}{% if p['updated']!=p['created'] %} · আপডেট: {{(p['updated'] or '')[:16]}}{% endif %}{% if hl and p['number']==hl and (not hm or p['method']==hm) %} · <b>✔ এই অনুরোধে ব্যবহৃত</b>{% endif %}</div>
 {% if send_uid and can('requests') %}<div class="uc-a" style="padding:8px 0 0"><a class="btn sm s" href="/admin/requests/new?uid={{send_uid}}&type=client_confirm&pn={{p['id']}}">📨 ডিপোজিট রিকোয়েস্ট</a><a class="btn sm s" href="/admin/requests/new?uid={{send_uid}}&type=admin_review&pn={{p['id']}}">🏧 উইথড্র রিকোয়েস্ট</a></div>{% endif %}
-{% if pn_manage() %}<div class="uc-a" style="padding:8px 0 0"><a class="btn sm s" href="/admin/payment-numbers/{{p['id']}}/edit">✏️ এডিট</a>
-<form method="post" action="/admin/payment-numbers/{{p['id']}}/delete" style="display:contents" data-confirm="{{p['method']}} {{p['number']}} মুছে ফেলবেন? এটি আর ফেরানো যাবে না।"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button class="btn sm r" style="width:100%">🗑 মুছুন</button></form></div>{% endif %}</div>{% endfor %}"""
+{% if pn_manage() %}<div class="pn-act"><a class="pn-ed" href="/admin/payment-numbers/{{p['id']}}/edit">✏️ এডিট</a>
+<form method="post" action="/admin/payment-numbers/{{p['id']}}/delete" data-confirm="{{p['method']}} {{p['number']}} মুছে ফেলবেন? এটি আর ফেরানো যাবে না।"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button class="pn-del">🗑 মুছুন</button></form></div>{% endif %}</div>{% endfor %}"""
 
 
 @app.route("/admin/users/<int:i>")
@@ -5680,7 +5719,7 @@ def payment_numbers():
 {% if not rows %}<div class="card empty">এখনো কোনো নম্বর যোগ করা হয়নি</div>{% endif %}
 {% for r in rows %}<div class="card"><div class="row" style="align-items:center"><b>{{r['method']}}</b><span class="pill" style="flex:0">{{tl[r['account_type']]}}</span></div>
 <div style="font-size:18px;margin:4px 0">{{r['number']}}</div><div class="k">যোগ: {{r['created'][:16]}}{% if r['updated']!=r['created'] %} · আপডেট: {{r['updated'][:16]}}{% endif %}</div>
-<div class="k" style="margin-top:6px">🔒 শুধু অ্যাডমিন পরিবর্তন করতে পারেন</div></div>{% endfor %}
+</div>{% endfor %}
 <div class="card"><h3>নতুন নম্বর যোগ করুন</h3>""" + PN_FORM + """</div>""",
                 active="/account", rows=rows, tl=ACCT_LABEL, methods=METHODS, types=ACCT_TYPES, btn="যোগ করুন",
                 v=dict(method="bKash", account_type="Personal", number=""))
@@ -5777,16 +5816,16 @@ def admin_payment_numbers():
     alerts_seen(lambda link, ts: link in shown)
     logs = qa("SELECT l.*,u.name,u.member_id FROM payment_number_log l LEFT JOIN users u ON u.id=l.user_id ORDER BY l.id DESC LIMIT 20")
     return page("""<div class="card"><form><input name="q" value="{{q}}" placeholder="নাম / ফোন / মেম্বার আইডি / নম্বর">
-<select name="method"><option value="">সব মাধ্যম</option>{% for x in methods %}<option {{'selected' if x==m}}>{{x}}</option>{% endfor %}</select>
-<select name="type"><option value="">সব ধরন</option>{% for x in types %}<option value="{{x}}" {{'selected' if x==t}}>{{tl[x]}} ({{x}})</option>{% endfor %}</select>
+<div class="pn-sel"><select name="method"><option value="">সব মাধ্যম</option>{% for x in methods %}<option {{'selected' if x==m}}>{{x}}</option>{% endfor %}</select>
+<select name="type"><option value="">সব ধরন</option>{% for x in types %}<option value="{{x}}" {{'selected' if x==t}}>{{tl[x]}} ({{x}})</option>{% endfor %}</select></div>
 <button style="width:100%">খুঁজুন</button></form></div>
 {% if not rows %}<div class="card empty">কোনো নম্বর নেই</div>{% endif %}
-{% for r in rows %}<div class="card"><div class="row" style="align-items:center"><b>{{r['method']}} · {{tl[r['account_type']]}}</b></div>
-<div style="font-size:18px;margin:4px 0">{{r['number']}}</div>
+{% for r in rows %}<div class="card pn-c" style="--mc:{{mcol.get(r['method'],'#D4AF37')}}"><div class="pn-top"><b class="pn-m">{{r['method']}}</b><span class="k">{{tl[r['account_type']]}}</span></div>
+<div class="pn-num">{{r['number']}}</div>
 <div class="k"><a href="/admin/users/{{r['user_id']}}">#{{r['member_id']}} {{r['name']}}</a> · {{r['phone']}}</div>
 <div class="k">জমা: {{r['created'][:16]}} · আপডেট: {{r['updated'][:16]}}</div>
-{% if pn_manage() %}<div class="uc-a" style="padding:8px 0 0"><a class="btn sm s" href="/admin/payment-numbers/{{r['id']}}/edit">✏️ এডিট</a>
-<form method="post" action="/admin/payment-numbers/{{r['id']}}/delete" style="display:contents" data-confirm="{{r['method']}} {{r['number']}} ({{r['name']}}) মুছে ফেলবেন? এটি আর ফেরানো যাবে না।"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button class="btn sm r" style="width:100%">🗑 মুছুন</button></form></div>{% endif %}</div>{% endfor %}""" + PAGER + """
+{% if pn_manage() %}<div class="pn-act"><a class="pn-ed" href="/admin/payment-numbers/{{r['id']}}/edit">✏️ এডিট</a>
+<form method="post" action="/admin/payment-numbers/{{r['id']}}/delete" data-confirm="{{r['method']}} {{r['number']}} ({{r['name']}}) মুছে ফেলবেন? এটি আর ফেরানো যাবে না।"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button class="pn-del">🗑 মুছুন</button></form></div>{% endif %}</div>{% endfor %}""" + PAGER + """
 {% if logs %}<div class="card"><h3>সাম্প্রতিক পরিবর্তন</h3><div class="tw"><table>{% for l in logs %}<tr><td>{{(l['created'] or '')[:16]}}</td><td>#{{l['member_id']}} {{l['name']}}</td>
 <td>{{l['action']}}</td><td>{{l['method']}}/{{l['account_type']}}/{{l['number']}}{% if l['old'] %} ← {{l['old']}}{% endif %}</td><td>{{l['admin_name'] or 'ইউজার'}}</td></tr>{% endfor %}</table></div></div>{% endif %}""",
                 active="/admin/payment-numbers", rows=rows, logs=logs, q=q, m=m, t=t, tl=ACCT_LABEL, methods=METHODS, types=ACCT_TYPES, pg=pg)
