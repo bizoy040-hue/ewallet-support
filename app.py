@@ -1432,45 +1432,65 @@ button[data-do=approve],button[data-do=paid],button[name=act][value=approve],but
 .cfm.apv .cfm-ok .sp{border-color:#3F300044;border-top-color:#3F3000}
 body.cfm-on{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.cfm,.cfm .cfm-box{transition:none}}
+"""
 
-/* ---- Admin panel: minimal, smooth, professional (same colour theme; admin pages only) ---- */
-body.adm-on{padding-bottom:28px}
+ADMIN_CSS = r"""
+/* Admin panel only: minimal, smooth, blue-neutral theme (no gold, no cream). Served inline with the page so it never depends on cached CSS. */
+body.adm-on{--pg:#F3F6FA;--cd:#FFFFFF;--cd2:#F1F5F9;--ctx:#0F172A;--cmu:#64748B;--cln:#E2E8F0;--cbg:#F3F6FA;--b:#1E90FF;--b2:#1E90FF;--bt:#1E90FF;--glow:#1E90FF2E;--card:#FFFFFF;--tint:#F1F5F9;--fld:#F8FAFC;--bg:#F3F6FA;--tx:#0F172A;--mut:#64748B;--ln:#E2E8F0;--gsh:none;--gbc:#E2E8F0;--gic:transparent;--gcr:transparent;--gdeco:none;--aq:#0F172A;--aq2:#1E293B;--aqs:#0F172A}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) body.adm-on{--pg:#0F1623;--cd:#18212F;--cd2:#131B28;--ctx:#E8EEF7;--cmu:#8FA0B8;--cln:#26334A;--cbg:#0F1623;--b:#3B9EFF;--b2:#3B9EFF;--bt:#3B9EFF;--glow:#3B9EFF33;--card:#18212F;--tint:#131B28;--fld:#131B28;--bg:#0F1623;--tx:#E8EEF7;--mut:#8FA0B8;--ln:#26334A;--gbc:#26334A}}
+:root[data-theme=dark] body.adm-on{--pg:#0F1623;--cd:#18212F;--cd2:#131B28;--ctx:#E8EEF7;--cmu:#8FA0B8;--cln:#26334A;--cbg:#0F1623;--b:#3B9EFF;--b2:#3B9EFF;--bt:#3B9EFF;--glow:#3B9EFF33;--card:#18212F;--tint:#131B28;--fld:#131B28;--bg:#0F1623;--tx:#E8EEF7;--mut:#8FA0B8;--ln:#26334A;--gbc:#26334A}
+body.adm-on{background:var(--pg);color:var(--tx);padding-bottom:28px}
 body.adm-on main{max-width:720px;padding:12px 14px}
-body.adm-on .top{box-shadow:none}
+body.adm-on .top{background:#1E90FF!important;color:#fff!important;box-shadow:none!important}
+body.adm-on .top .apk-btn{background:#fff!important;color:#1E90FF!important;box-shadow:none!important}
+body.adm-on .top .apk-btn i{background:#1E90FF;color:#fff;box-shadow:none}
+body.adm-on .lgsw{background:#ffffff2e;color:#fff}
 body.adm-on .adm{gap:6px;margin-bottom:10px}
-body.adm-on .adm a.t{min-height:34px;padding:0 12px;font-size:13px;font-weight:600;border-radius:10px;border-color:transparent!important;box-shadow:none}
-body.adm-on .card:not(.hero),body.adm-on .uc,body.adm-on .pm,body.adm-on .pr,body.adm-on .rq-card,body.adm-on .ur-card,body.adm-on .rc,body.adm-on .mt,body.adm-on .hxc{box-shadow:none;border-color:transparent;border-color:color-mix(in srgb,var(--ln) 40%,transparent);border-radius:14px;background-image:none}
+body.adm-on .adm a.t{min-height:34px;padding:0 12px;font-size:13px;font-weight:600;border-radius:10px;background:var(--cd)!important;color:var(--tx)!important;border:1px solid transparent!important;box-shadow:none}
+body.adm-on .adm a.t.on{background:var(--b)!important;color:#fff!important}
+body.adm-on .card:not(.hero),body.adm-on .uc,body.adm-on .pm,body.adm-on .pr,body.adm-on .rq-card,body.adm-on .ur-card,body.adm-on .rc,body.adm-on .mt,body.adm-on .hxc,body.adm-on .li{background:var(--cd)!important;background-image:none!important;box-shadow:none!important;border-color:transparent!important;border-radius:14px;color:var(--tx)}
+body.adm-on .hero{background:var(--b)!important;background-image:none!important;color:#fff;box-shadow:none}
 body.adm-on .card:not(.hero){padding:14px 16px;margin-bottom:10px}
-body.adm-on .uc{border-left-width:3px}
-body.adm-on .pm{border-left-width:3px;padding:12px 14px}
+body.adm-on .uc{border-left:3px solid var(--b)!important}
+body.adm-on .uc.blocked{border-left-color:#ef4444!important}
+body.adm-on .pm{border-left:3px solid var(--mc,var(--b))!important;padding:12px 14px}
 body.adm-on .pm.hl{outline-width:1px}
 body.adm-on .card h2{font-size:18px;margin:0 0 6px;font-weight:700}
 body.adm-on .card h3{font-size:15px;font-weight:700}
-body.adm-on .k{font-size:12.5px;line-height:1.5}
+body.adm-on .k{font-size:12.5px;line-height:1.5;color:var(--mut)}
+body.adm-on a{color:inherit}
+body.adm-on .pill{background:var(--cd2);color:var(--mut)}
+body.adm-on .btn:not(.s):not(.r):not(.g):not(.w),body.adm-on button:not([class]){background:var(--b);background-image:none;color:#fff}
 body.adm-on .btn,body.adm-on button{box-shadow:none;border-radius:10px;font-weight:600}
-body.adm-on .btn.r{background:#dc2626}
+body.adm-on .btn.s,body.adm-on .btn.g{background:transparent!important;background-image:none!important;color:var(--tx)!important;border:1px solid var(--ln)!important}
+body.adm-on .mt i,body.adm-on .li .ic,body.adm-on .li .ic i{background:var(--cd2)!important;box-shadow:none!important}
+body.adm-on details.dt,body.adm-on details.dt>summary{background:var(--cd)!important;border-color:transparent!important;box-shadow:none!important;color:var(--tx)!important}
+body.adm-on .btn.r{background:#dc2626;background-image:none;color:#fff}
 body.adm-on .btn:active,body.adm-on button:active{box-shadow:none}
 body.adm-on .btn.sm{padding:7px 12px;font-size:13px}
 body.adm-on .uc-a{gap:8px;padding:0 14px 12px}
+body.adm-on .uc-a .btn.s,body.adm-on .pm .btn.s{min-height:36px;border-radius:10px}
 body.adm-on .qa .btn{min-height:56px;border-radius:12px}
-body.adm-on .chips button,body.adm-on .tabs button{border-width:1px;border-color:transparent;background:var(--cd2);font-weight:600}
-body.adm-on .chips button.on,body.adm-on .tabs button.on{background:var(--b);border-color:var(--b)}
-body.adm-on input,body.adm-on select,body.adm-on textarea{border-radius:10px;padding:10px 12px;margin:4px 0 10px;border-color:color-mix(in srgb,var(--ln) 70%,transparent)}
+body.adm-on .chips button,body.adm-on .tabs button{border:1px solid transparent;background:var(--cd);color:var(--mut);font-weight:600;box-shadow:none}
+body.adm-on .chips button.on,body.adm-on .tabs button.on{background:var(--b);border-color:var(--b);color:#fff}
+body.adm-on .tabs button i{background:#ef44441f;color:#dc2626}
+body.adm-on .tabs button.on i{background:#ffffff40;color:#fff}
+body.adm-on input,body.adm-on select,body.adm-on textarea{border-radius:10px;padding:10px 12px;margin:4px 0 10px;background:var(--fld);border:1px solid var(--ln);color:var(--tx)}
 body.adm-on th{background:transparent;font-weight:600;color:var(--mut);border-bottom-color:var(--ln)}
-body.adm-on td{border-bottom-color:color-mix(in srgb,var(--ln) 45%,transparent)}
+body.adm-on td{border-bottom-color:var(--ln)}
 body.adm-on tbody tr:hover td{background:transparent}
-body.adm-on .msg{border-radius:10px;box-shadow:none}
+body.adm-on .msg{border-radius:10px;box-shadow:none;background:var(--cd2);color:var(--tx)}
 body.adm-on .pn-c{padding:14px 16px}
 body.adm-on .pn-top{display:flex;align-items:center;gap:8px;margin-bottom:2px}
-body.adm-on .pn-m{color:var(--mc,#D4AF37);font-size:14px;font-weight:700}
+body.adm-on .pn-m{color:var(--mc,var(--b));font-size:14px;font-weight:700}
 body.adm-on .pn-num{font-size:20px;font-weight:700;letter-spacing:.4px;margin:2px 0 6px;word-break:break-all}
-body.adm-on .pn-act{display:flex;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ln) 40%,transparent)}
-body.adm-on .pn-act form{flex:1;margin:0;display:flex}
-body.adm-on .pn-act .pn-ed,body.adm-on .pn-act .pn-del{flex:1;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:38px;padding:0 10px;font-size:13.5px;font-weight:600;border-radius:10px;background:transparent;color:var(--tx);border:1px solid var(--ln);box-shadow:none}
-body.adm-on .pn-act .pn-del{color:#dc2626;border-color:#dc262666}
-body.adm-on .pn-act .pn-ed:active,body.adm-on .pn-act .pn-del:active{background:var(--cd2)}
 body.adm-on .pn-sel{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 body.adm-on .pn-sel select{margin-bottom:8px}
+body.adm-on .pn-act{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--ln)}
+body.adm-on .pn-act form{margin:0;flex:none;display:block}
+body.adm-on .pn-act .pn-ed,body.adm-on .pn-act .pn-del{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:auto;height:32px;min-height:0;padding:0 14px;margin:0;font:inherit;font-size:13px;font-weight:600;line-height:1;border-radius:8px;background:transparent;background-image:none;color:var(--tx);border:1px solid var(--ln);box-shadow:none;text-decoration:none}
+body.adm-on .pn-act .pn-del{color:#dc2626;border-color:#dc262655}
+body.adm-on .pn-act .pn-ed:active,body.adm-on .pn-act .pn-del:active{background:var(--cd2);transform:none;filter:none}
 @media(max-width:380px){body.adm-on main{padding:10px}body.adm-on .pn-num{font-size:18px}}
 """
 
@@ -1695,7 +1715,8 @@ if('serviceWorker' in navigator)w.addEventListener('load',function(){navigator.s
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="/assets/app.css?v={{av}}">
-<script>try{var t=localStorage.getItem('theme')||'{{dtheme}}';if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script></head>
+{% if admcss %}<style>{{admcss|safe}}</style>
+{% endif %}<script>try{var t=localStorage.getItem('theme')||'{{dtheme}}';if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script></head>
 {% if u and u['is_admin'] %}<script>document.documentElement.setAttribute('data-theme','light')</script>{% endif %}
 <body class="{{'auth' if authpage}}{{' adm-on' if u and u['is_admin']}}"{% if u %} data-poll="1" data-snd="{{snd}}"{% endif %}>
 <div id="ld"></div>
@@ -1869,7 +1890,7 @@ def page(tpl, active="", foot="", authpage=False, **ctx):
     body = render_str(tpl, **ctx)
     u = me()
     lang, tgu = cur_lang(), tg_url_active()
-    html = render_str(BASE, body=body, av=ASSET_V, msgs=msgs, active=active, foot=foot, authpage=authpage,
+    html = render_str(BASE, body=body, av=ASSET_V, admcss=(ADMIN_CSS if u and u["is_admin"] else ""), msgs=msgs, active=active, foot=foot, authpage=authpage,
                                   fab=bool(u and not u["is_admin"] and active == "/"), lang=lang, nxt=request.path,
                                   fab_href=tgu or "/support", fab_tg=bool(tgu), fab_label=tg_label() if tgu else ("Support" if lang == "en" else "সাপোর্ট"),
                                   dtheme=setting("default_theme", "auto"), snd=setting("notif_sound", "1"))
