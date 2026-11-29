@@ -3709,6 +3709,10 @@ DESK_STYLE = """<style>
 .pm-b{font-weight:800;font-size:15px;color:var(--mc,#D4AF37)}
 .pm-n{font-size:20px;font-weight:700;letter-spacing:.5px;margin:4px 0;word-break:break-all}
 .pm-r{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.pm-a{display:flex;gap:6px;justify-content:flex-end;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--ln)}
+.pm-a form{margin:0;display:flex}
+.pm-a .btn.sm,.pm-a button.btn.sm{min-height:30px;padding:4px 12px;font-size:12.5px;line-height:1.2;border-radius:9px;box-shadow:none;margin:0;width:auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;font-weight:600}
+@media(max-width:480px){.pm-a>.btn,.pm-a>form{flex:1}.pm-a form .btn{flex:1}}
 .pr{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:9px 11px;margin-bottom:8px}
 .pr-m{flex:1;min-width:0;color:var(--tx)}
 .pr-t{display:flex;gap:8px;align-items:center;justify-content:space-between}
@@ -3899,7 +3903,8 @@ TX_ROWS_TPL = """{% for r in lst %}<div class="pr" style="flex-wrap:wrap"><a cla
 PM_CARDS_TPL = """{% for p in pns %}<div class="pm{{' hl' if hl and p['number']==hl and (not hm or p['method']==hm)}}" style="--mc:{{mcol.get(p['method'],'#1E90FF')}}"><div class="pm-h"><span class="pm-b">{{p['method']}}</span><span class="pill">{{acct_lbl.get(p['account_type'],p['account_type'])}}</span></div>
 <div class="pm-r"><div class="pm-n">{{p['number']}}</div><button type="button" class="btn sm s" data-copy="{{p['number']}}">📋 কপি</button></div>
 <div class="k">যোগ: {{(p['created'] or '')[:16]}}{% if p['updated']!=p['created'] %} · আপডেট: {{(p['updated'] or '')[:16]}}{% endif %}{% if hl and p['number']==hl and (not hm or p['method']==hm) %} · <b>✔ এই অনুরোধে ব্যবহৃত</b>{% endif %}</div>
-{% if send_uid and can('requests') %}<div class="uc-a" style="padding:8px 0 0"><a class="btn sm s" href="/admin/requests/new?uid={{send_uid}}&type=client_confirm&pn={{p['id']}}">📨 ডিপোজিট রিকোয়েস্ট</a><a class="btn sm s" href="/admin/requests/new?uid={{send_uid}}&type=admin_review&pn={{p['id']}}">🏧 উইথড্র রিকোয়েস্ট</a></div>{% endif %}</div>{% endfor %}"""
+{% if send_uid and can('requests') %}<div class="uc-a" style="padding:8px 0 0"><a class="btn sm s" href="/admin/requests/new?uid={{send_uid}}&type=client_confirm&pn={{p['id']}}">📨 ডিপোজিট রিকোয়েস্ট</a><a class="btn sm s" href="/admin/requests/new?uid={{send_uid}}&type=admin_review&pn={{p['id']}}">🏧 উইথড্র রিকোয়েস্ট</a></div>{% endif %}
+{% if pm_manage %}<div class="pm-a"><a class="btn sm s" href="/admin/payment-numbers/{{p['id']}}/edit">✏️ এডিট</a><form method="post" action="/admin/payment-numbers/{{p['id']}}/delete" data-confirm="এই পেমেন্ট মেথড ({{p['method']}} · {{p['number']}}) স্থায়ীভাবে মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button class="btn sm r">🗑 ডিলিট</button></form></div>{% endif %}</div>{% endfor %}"""
 
 
 @app.route("/admin/users/<int:i>")
@@ -4026,7 +4031,7 @@ tabs.addEventListener('click',function(e){var b=e.target.closest('button[data-t]
 w.addEventListener('click',function(e){var b=e.target.closest('[data-go]');if(b)show(b.dataset.go,true)});
 show(location.hash.slice(1),false)})()</script>""" + ACT_MODAL,
                 active="/admin/users", uwarns=warnings_for(i, None, 50), x=x, led=led, txs=txs, refs=refs, by=by, byrow=byrow, reffed=reffed, comm=comm, adjs=adjs, pg=pg,
-                sm=user_summary(i), idem=secrets.token_hex(8), adj_cap=adjust_cap(me()), pns=pns, pn_logs=pn_logs,
+                sm=user_summary(i), idem=secrets.token_hex(8), adj_cap=adjust_cap(me()), pns=pns, pn_logs=pn_logs, pm_manage=pn_can_manage(),
                 open_reqs=open_reqs, a2u_reqs=a2u_reqs, u2a_reqs=u2a_reqs, acts=_user_activity(i), labels=REQ_LABEL,
                 ra=req_actions, rbtn=RQ_BTN, rnote=req_note, tnote=tx_note, txl=TX_LABEL, kinds=REQ_KIND, txacts=ACTIONS,
                 eff=effective_rate(x), rmax=rate_cfg()[1], ridem=secrets.token_hex(8),
@@ -5709,6 +5714,68 @@ def admin_payment_numbers():
 {% if logs %}<div class="card"><h3>সাম্প্রতিক পরিবর্তন</h3><div class="tw"><table>{% for l in logs %}<tr><td>{{(l['created'] or '')[:16]}}</td><td>#{{l['member_id']}} {{l['name']}}</td>
 <td>{{l['action']}}</td><td>{{l['method']}}/{{l['account_type']}}/{{l['number']}}{% if l['old'] %} ← {{l['old']}}{% endif %}</td></tr>{% endfor %}</table></div></div>{% endif %}""",
                 active="/admin/payment-numbers", rows=rows, logs=logs, q=q, m=m, t=t, tl=ACCT_LABEL, methods=METHODS, types=ACCT_TYPES, pg=pg)
+
+
+# ---- admin: edit / delete a user's registered payment method (users themselves can only add + edit; they can never delete)
+def pn_can_manage(u=None):
+    """Super Admin and 'admin' staff holding the payment_numbers permission. Finance staff keep view-only access."""
+    u = u or me()
+    return bool(u and u["is_admin"] and u["role"] in ("super_admin", "admin") and has_perm("payment_numbers", u))
+
+
+def _pn_back(uid):
+    return redirect("/admin/users/%d#pay" % uid)
+
+
+@app.route("/admin/payment-numbers/<int:i>/edit", methods=["GET", "POST"])
+@staff_required("payment_numbers")
+def admin_payment_number_edit(i):
+    if not pn_can_manage():
+        abort(403)
+    r = q1("SELECT p.*,u.name,u.member_id FROM payment_numbers p JOIN users u ON u.id=p.user_id WHERE p.id=? AND u.is_admin=0", (i,))
+    if not r:
+        abort(404)
+    uid = r["user_id"]
+    if request.method == "POST":
+        d = _pn_input()
+        if not d:
+            err("মাধ্যম, অ্যাকাউন্টের ধরন ও সঠিক ১১ ডিজিটের নম্বর দিন।"); return redirect("/admin/payment-numbers/%d/edit" % i)
+        m, t, n = d
+        if (m, t, n) == (r["method"], r["account_type"], r["number"]):
+            flash("কোনো পরিবর্তন নেই।"); return _pn_back(uid)
+        try:
+            with atomic():
+                cur = db().execute("UPDATE payment_numbers SET method=?, account_type=?, number=?, updated=? WHERE id=? AND user_id=?",
+                                   (m, t, n, now(), i, uid))
+                if cur.rowcount != 1:
+                    raise LookupError
+                pn_log(uid, i, "admin_edit", m, t, n, "%s/%s/%s" % (r["method"], r["account_type"], r["number"]))
+                audit("pn_admin_edit", "user#%d pn#%d %s/%s/%s -> %s/%s/%s" % (uid, i, r["method"], r["account_type"], r["number"], m, t, n))
+        except INTEGRITY:
+            err("এই মাধ্যমে এই নম্বরটি এই ইউজারের আগেই যোগ করা আছে।"); return redirect("/admin/payment-numbers/%d/edit" % i)
+        except LookupError:
+            err("পেমেন্ট মেথডটি আর পাওয়া যায়নি।"); return _pn_back(uid)
+        flash("পেমেন্ট মেথড আপডেট হয়েছে।"); return _pn_back(uid)
+    return page("""<div class="card"><h2>পেমেন্ট মেথড এডিট</h2><p class="k">#{{r['member_id']}} {{r['name']}}</p>""" + PN_FORM + """<a class="btn s" href="/admin/users/{{r['user_id']}}#pay" style="width:100%;margin-top:10px">← ফিরে যান</a></div>""",
+                active="/admin/users", r=r, tl=ACCT_LABEL, methods=METHODS, types=ACCT_TYPES, btn="আপডেট করুন", v=dict(r))
+
+
+@app.route("/admin/payment-numbers/<int:i>/delete", methods=["POST"])
+@staff_required("payment_numbers")
+def admin_payment_number_delete(i):
+    if not pn_can_manage():
+        abort(403)
+    r = q1("SELECT p.* FROM payment_numbers p JOIN users u ON u.id=p.user_id WHERE p.id=? AND u.is_admin=0", (i,))
+    if not r:
+        abort(404)
+    uid = r["user_id"]
+    with atomic():
+        cur = db().execute("DELETE FROM payment_numbers WHERE id=? AND user_id=?", (i, uid))
+        if cur.rowcount == 1:
+            pn_log(uid, i, "admin_delete", r["method"], r["account_type"], r["number"])
+            audit("pn_admin_delete", "user#%d pn#%d %s/%s/%s" % (uid, i, r["method"], r["account_type"], r["number"]))
+    flash("পেমেন্ট মেথড মুছে ফেলা হয়েছে।" if cur.rowcount == 1 else "পেমেন্ট মেথডটি আগেই মুছে ফেলা হয়েছে।")
+    return _pn_back(uid)
 
 
 # ---------------------------------------------------------------- Phase 2B: commission rates, Commission Pool, admin-initiated flows
