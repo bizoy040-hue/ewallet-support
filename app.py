@@ -537,6 +537,10 @@ V5_TABLES = [
      "CREATE TABLE IF NOT EXISTS ticket_messages(id {ID}, ticket_id {BIG} NOT NULL REFERENCES tickets(id), sender TEXT NOT NULL, sender_name TEXT, "
      "body TEXT NOT NULL, created TEXT NOT NULL)",
      ["CREATE INDEX IF NOT EXISTS ix_tmsg_ticket ON ticket_messages(ticket_id)"], False),
+    ("service_logos",
+     "CREATE TABLE IF NOT EXISTS service_logos(id {ID}, file TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0, "
+     "active INTEGER NOT NULL DEFAULT 1, created TEXT)",
+     ["CREATE INDEX IF NOT EXISTS ix_svclogo_order ON service_logos(active,sort_order)"], False),
     # @@TABLES
 ]
 V5_INDEXES = [
@@ -1779,7 +1783,7 @@ ADMIN_TABS = [("/admin", "ড্যাশবোর্ড", None), ("/admin/alert
               ("/admin/referrals", "রেফারেল", "referrals"), ("/admin/vip", "VIP", "vip"), ("/admin/commission", "কমিশন", "commissions"), ("/admin/pool", "কমিশন পুল", "pool_view"),
               ("/admin/reports", "রিপোর্ট", "reports"), ("/admin/reconcile", "মিলানো", "reports"),
               ("/admin/staff", "স্টাফ", "staff"), ("/admin/tickets", "টিকিট", "tickets"),
-              ("/admin/notices", "নোটিশ", "notices"), ("/admin/content", "কনটেন্ট", "notices"), ("/admin/settings", "সেটিংস", "settings"),
+              ("/admin/notices", "নোটিশ", "notices"), ("/admin/content", "কনটেন্ট", "notices"), ("/admin/logos", "লোগো", "notices"), ("/admin/settings", "সেটিংস", "settings"),
               ("/admin/audit", "অডিট লগ", "audit"), ("/admin/profile", "প্রোফাইল", None)]
 
 
@@ -2185,6 +2189,197 @@ def admin_content_telegram():
 
 
 
+# ---------------------------------------------------------------- "We're Providing Service" logo strip (user homepage) + admin manager
+LOGO_EXT = frozenset({"png", "jpg", "jpeg", "webp"})
+LOGO_MAX_FILES = 10      # per upload request (the app-wide request cap is 6 MB)
+LOGO_LIMIT = 40          # logos kept in total
+LOGO_CSS = """<style>
+.svc{padding:12px 14px}.svc-h{margin:0 0 8px;font-size:14px;font-weight:800;letter-spacing:.2px;color:var(--bt)}
+.svc-row{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding:2px 1px 6px;scrollbar-width:thin;scrollbar-color:#D4AF37 transparent}
+.svc-row::-webkit-scrollbar{height:4px}.svc-row::-webkit-scrollbar-thumb{background:#D4AF37;border-radius:4px}
+.svc-i{flex:0 0 1.5cm;width:1.5cm;height:1cm;box-sizing:border-box;padding:2px;display:flex;align-items:center;justify-content:center;background:#FFFFFF;border:1px solid #EAE3D3;border-radius:6px;box-shadow:0 1px 2px #6B5A2A14;overflow:hidden}
+.svc-i img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.lg-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lg-row .svc-i{flex:0 0 1.5cm}
+.lg-row.off .svc-i{opacity:.4}.lg-act{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-left:auto}
+.lg-act form{margin:0;display:inline-flex;gap:6px;align-items:center}.lg-act button{width:auto;padding:6px 10px;font-size:13px}
+.lg-act input[type=file]{width:170px;max-width:100%;font-size:12px;padding:4px}
+</style>"""
+SVC_HOME_TPL = ("{% if svc_logos %}" + LOGO_CSS + """<div class="card svc"><h3 class="svc-h">We're Providing Service</h3>
+<div class="svc-row">{% for l in svc_logos %}<div class="svc-i"><img src="/logo/{{l['file']}}" alt="Service logo" loading="lazy" decoding="async"></div>{% endfor %}</div></div>{% endif %}""")
+
+
+def svc_logos_active():
+    try:
+        return qa("SELECT file FROM service_logos WHERE active=1 ORDER BY sort_order, id")
+    except DBERR:
+        return []  # never let the logo strip break the homepage
+
+
+def save_logo(f):
+    """Validate (extension + magic bytes + decodable), re-encode via the shared optimize_image(), store under a unique random name."""
+    if not f or not f.filename:
+        return None, None
+    ext = f.filename.rsplit(".", 1)[-1].lower() if "." in f.filename else ""
+    if ext not in LOGO_EXT:
+        return None, "শুধু PNG, JPG, JPEG বা WebP লোগো দিন।"
+    data = f.read(2 * 1024 * 1024 + 1)
+    if len(data) > 2 * 1024 * 1024:
+        return None, "প্রতিটি লোগো ২ MB-এর মধ্যে হতে হবে।"
+    data, ext = optimize_image(data)
+    if not ext:
+        return None, "ছবিটি পড়া যায়নি বা ফরম্যাট সঠিক নয়।"
+    name = secrets.token_hex(16) + "." + ext  # unique filename
+    try:
+        store_put(name, data)  # same storage as screenshots: UPLOAD_DIR (persistent disk) or Supabase
+    except (StorageError, OSError):
+        return None, "লোগো সংরক্ষণ করা যায়নি। একটু পরে আবার চেষ্টা করুন।"
+    return name, None
+
+
+@app.route("/logo/<name>")
+@login_required
+def logo_file(name):
+    if not SHOT_RE.fullmatch(name):
+        abort(404)
+    row = q1("SELECT active FROM service_logos WHERE file=?", (name,))
+    u = me()
+    if not row or (not row["active"] and not u["is_admin"]):
+        abort(404)
+    try:
+        data = store_get(name)
+    except StorageError:
+        abort(503)
+    if data is None:
+        abort(404)
+    resp = send_file(io.BytesIO(data), mimetype=MIME[name.rsplit(".", 1)[1]])
+    resp.headers["Cache-Control"] = "private, max-age=31536000, immutable"  # filenames are unique per upload
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    return resp
+
+
+@app.route("/admin/logos")
+@staff_required("notices")
+def admin_logos():
+    rows = qa("SELECT id,file,active FROM service_logos ORDER BY sort_order, id")
+    return page(LOGO_CSS + """<div class="card"><h2>🏢 We're Providing Service — লোগো</h2>
+<p class="k">এখানে আপলোড করা সক্রিয় লোগো ইউজার হোমপেজের একদম নিচে স্বয়ংক্রিয়ভাবে দেখাবে। কোনো লোগো না থাকলে বা সব নিষ্ক্রিয় থাকলে অংশটি লুকিয়ে থাকবে।</p>
+<form method="post" action="/admin/logos/upload" enctype="multipart/form-data" id="lgup"><input type="hidden" name="_csrf" value="{{csrf_token}}">
+<label>লোগো আপলোড (একসঙ্গে একাধিক বাছাই করা যাবে — PNG, JPG, JPEG, WebP; প্রতিটি সর্বোচ্চ ২ MB, মোট ৫ MB-এর মধ্যে)</label>
+<input type="file" name="files" id="lgfiles" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple required>
+<button style="width:100%">⬆ আপলোড</button></form>
+<script>document.getElementById('lgup').addEventListener('submit',function(e){var t=0,f=document.getElementById('lgfiles').files;for(var i=0;i<f.length;i++)t+=f[i].size;if(t>5.5*1024*1024){e.preventDefault();alert('মোট সাইজ ৫ MB-এর বেশি। কম ফাইল নিয়ে আবার চেষ্টা করুন।')}})</script></div>
+{% for l in rows %}<div class="card lg-row{{'' if l['active'] else ' off'}}"><div class="svc-i"><img src="/logo/{{l['file']}}" alt="logo" loading="lazy"></div>
+<div><b>#{{loop.index}}</b> <span class="k">{{'সক্রিয়' if l['active'] else 'নিষ্ক্রিয়'}}</span></div>
+<div class="lg-act">
+<form method="post" action="/admin/logos/{{l['id']}}/move"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button name="dir" value="up" class="btn s" title="উপরে/বামে" {{'disabled' if loop.first}}>◀</button><button name="dir" value="down" class="btn s" title="নিচে/ডানে" {{'disabled' if loop.last}}>▶</button></form>
+<form method="post" action="/admin/logos/{{l['id']}}/toggle"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button class="btn s">{{'নিষ্ক্রিয় করুন' if l['active'] else 'সক্রিয় করুন'}}</button></form>
+<form method="post" action="/admin/logos/{{l['id']}}/replace" enctype="multipart/form-data" data-confirm="এই লোগোটি বদলাবেন?"><input type="hidden" name="_csrf" value="{{csrf_token}}"><input type="file" name="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" required><button class="btn s">বদলান</button></form>
+<form method="post" action="/admin/logos/{{l['id']}}/delete" data-confirm="লোগোটি মুছে ফেলবেন?"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button style="background:#dc2626">মুছুন</button></form>
+</div></div>{% else %}<div class="card empty"><p>এখনো কোনো লোগো আপলোড করা হয়নি।</p></div>{% endfor %}""",
+                active="/admin/logos", rows=rows)
+
+
+@app.route("/admin/logos/upload", methods=["POST"])
+@staff_required("notices")
+def admin_logos_upload():
+    files = [f for f in request.files.getlist("files") if f and f.filename]
+    if not files:
+        err("কোনো ফাইল বাছাই করা হয়নি।"); return redirect("/admin/logos")
+    if len(files) > LOGO_MAX_FILES:
+        err("একবারে সর্বোচ্চ %d টি লোগো আপলোড করা যাবে।" % LOGO_MAX_FILES); return redirect("/admin/logos")
+    if q1("SELECT COUNT(*) c FROM service_logos")["c"] + len(files) > LOGO_LIMIT:
+        err("সর্বোচ্চ %d টি লোগো রাখা যায়।" % LOGO_LIMIT); return redirect("/admin/logos")
+    saved, bad = [], []
+    for f in files:
+        name, e = save_logo(f)
+        if name:
+            saved.append(name)
+        else:
+            bad.append("%s: %s" % ((f.filename or "")[:40], e))
+    if saved:
+        try:
+            with atomic():
+                nxt = q1("SELECT COALESCE(MAX(sort_order),0) m FROM service_logos")["m"]
+                for i, n in enumerate(saved, 1):
+                    db().execute("INSERT INTO service_logos(file,sort_order,active,created) VALUES(?,?,1,?)", (n, nxt + i, now()))
+                audit("logo_upload", "%d logo(s)" % len(saved))
+        except DBERR:
+            for n in saved:
+                store_delete(n)
+            err("সংরক্ষণ ব্যর্থ হয়েছে। আবার চেষ্টা করুন."); return redirect("/admin/logos")
+        flash("%d টি লোগো যোগ হয়েছে।" % len(saved))
+    for b in bad:
+        err(b)
+    return redirect("/admin/logos")
+
+
+def _logo_or_404(i):
+    r = q1("SELECT id,file,active FROM service_logos WHERE id=?", (i,))
+    if not r:
+        abort(404)
+    return r
+
+
+@app.route("/admin/logos/<int:i>/replace", methods=["POST"])
+@staff_required("notices")
+def admin_logo_replace(i):
+    r = _logo_or_404(i)
+    name, e = save_logo(request.files.get("file"))
+    if not name:
+        err(e or "কোনো ফাইল বাছাই করা হয়নি।"); return redirect("/admin/logos")
+    try:
+        with atomic():
+            db().execute("UPDATE service_logos SET file=? WHERE id=?", (name, i))  # keeps its position and active state
+            audit("logo_replace", "#%d" % i)
+    except DBERR:
+        store_delete(name)
+        err("সংরক্ষণ ব্যর্থ হয়েছে।"); return redirect("/admin/logos")
+    store_delete(r["file"])
+    flash("লোগো বদলানো হয়েছে।")
+    return redirect("/admin/logos")
+
+
+@app.route("/admin/logos/<int:i>/delete", methods=["POST"])
+@staff_required("notices")
+def admin_logo_delete(i):
+    r = _logo_or_404(i)
+    with atomic():
+        db().execute("DELETE FROM service_logos WHERE id=?", (i,))
+        audit("logo_delete", "#%d" % i)
+    store_delete(r["file"])
+    flash("লোগো মুছে ফেলা হয়েছে।")
+    return redirect("/admin/logos")
+
+
+@app.route("/admin/logos/<int:i>/toggle", methods=["POST"])
+@staff_required("notices")
+def admin_logo_toggle(i):
+    r = _logo_or_404(i)
+    with atomic():
+        db().execute("UPDATE service_logos SET active=? WHERE id=?", (0 if r["active"] else 1, i))
+        audit("logo_toggle", "#%d -> %s" % (i, "off" if r["active"] else "on"))
+    return redirect("/admin/logos")
+
+
+@app.route("/admin/logos/<int:i>/move", methods=["POST"])
+@staff_required("notices")
+def admin_logo_move(i):
+    _logo_or_404(i)
+    d = request.form.get("dir")
+    if d not in ("up", "down"):
+        abort(400)
+    with atomic():
+        ids = [x["id"] for x in qa("SELECT id FROM service_logos ORDER BY sort_order, id")]
+        k = ids.index(i)
+        j = k - 1 if d == "up" else k + 1
+        if 0 <= j < len(ids):
+            ids[k], ids[j] = ids[j], ids[k]
+        for pos, lid in enumerate(ids, 1):  # renumber so order is always clean and unique
+            db().execute("UPDATE service_logos SET sort_order=? WHERE id=? AND sort_order<>?", (pos, lid, pos))
+    return redirect("/admin/logos")
+
+
+
 # ---------------------------------------------------------------- authentication pages: shared premium layout (sign in / sign up / reset)
 AUTH_ICONS = {'phone': '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.6"/><path d="M10.5 18h3"/></svg>', 'lock': '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.6"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1.1" fill="currentColor"/></svg>', 'user': '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>', 'gift': '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8.5" width="17" height="4" rx="1.2"/><path d="M5 12.5V20h14v-7.5M12 8.5V20"/><path d="M12 8.5C10.5 8.5 8 8 8 6a2 2 0 0 1 4 0v2.5zm0 0c1.5 0 4-.5 4-2.5a2 2 0 0 0-4 0"/></svg>', 'key': '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2.5 2.5M13.5 9.5l2 2"/></svg>', 'eye': '<span class="eye" role="button" tabindex="0" data-pwtoggle aria-pressed="false" aria-label="পাসওয়ার্ড দেখান বা লুকান"><svg class="e1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.2A10 10 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17 17 0 0 1-3.2 3.9M6.5 7.6A16.6 16.6 0 0 0 2 12s3.6 6.5 10 6.5a9.7 9.7 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></span>', 'arrow': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>', 'back': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>', 'login': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l4-4-4-4M14 12H4"/></svg>', 'plus': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></svg>', 'shield': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.3-7.5 9.5-4.4-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12l2.4 2.4 4.2-4.6"/></svg>', 'ledger': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.4"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></svg>', 'verified': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.2l2.6 2.6 5-5.4"/></svg>', 'alert': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg>', 'ok': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.5"/></svg>'}
 
@@ -2427,7 +2622,8 @@ def home():
 <div class="card"><div class="k">আজকের আয়</div><div class="v">৳ {{money(s.today)}}</div></div>
 <div class="card"><div class="k">মেম্বার আইডি</div><div class="v">#{{u['member_id']}}</div></div></div>
 {% if notices %}{% for n in notices %}<div class="card"><b>📢 {{n['title']}}</b><div class="k">{{n['body']}}</div></div>{% endfor %}{% endif %}
-<div class="card welcome">{{welcome}}</div>""", active="/", s=stats(u["id"]), req_open=req_open, rate=effective_rate(u),
+<div class="card welcome">{{welcome}}</div>""" + SVC_HOME_TPL, active="/", s=stats(u["id"]), req_open=req_open, rate=effective_rate(u),
+                svc_logos=svc_logos_active(),
                 notices=qa("SELECT * FROM notifications WHERE user_id IS NULL ORDER BY id DESC LIMIT 3"),
                 welcome=setting("welcome", WELCOME_DEFAULT), tk=ticker_info())
 
@@ -5266,6 +5462,8 @@ def admin_backup_screenshots():
         links[r["s"]] = ("tx", r["i"], r["m"], "")
     for r in qa("SELECT t.screenshot s, t.id i, u.member_id m, t.order_id o FROM requests t JOIN users u ON u.id=t.user_id WHERE t.screenshot IS NOT NULL"):
         links[r["s"]] = ("request", r["i"], r["m"], r["o"])
+    for r in qa("SELECT file f, id i FROM service_logos"):
+        links[r["f"]] = ("service_logo", r["i"], "", "")
     tmp = tempfile.NamedTemporaryFile(prefix="ewallet-shots-", suffix=".zip", delete=False)
     tmp.close()
 
@@ -5325,7 +5523,7 @@ def alert_admins(title, body="", link="", perm=None):
 ADMIN_ICONS = {"/admin/alerts": "🔔", "/admin/requests": "📨", "/admin/deposits": "💰", "/admin/withdrawals": "🏧", "/admin/users": "👥", "/admin/kyc": "🪪",
                "/admin/payment-numbers": "💳", "/admin/referrals": "🎁", "/admin/vip": "👑", "/admin/commission": "💸", "/admin/pool": "🏦",
                "/admin/reports": "📊", "/admin/reconcile": "🧮", "/admin/staff": "🛡️", "/admin/tickets": "🎫", "/admin/notices": "📢",
-               "/admin/content": "📝", "/admin/settings": "⚙️", "/admin/audit": "📜", "/admin/profile": "👤"}
+               "/admin/content": "📝", "/admin/logos": "🏢", "/admin/settings": "⚙️", "/admin/audit": "📜", "/admin/profile": "👤"}
 # longest path first so "/admin/payment-numbers" etc. match before any shorter prefix
 _BADGE_PATHS = sorted((p for p, _, _ in ADMIN_TABS if p not in ("/admin", "/admin/alerts")), key=len, reverse=True)
 _USER_BADGE_PATHS = ("/vip", "/requests", "/history", "/referral", "/support", "/payment-numbers", "/insight")
@@ -5464,7 +5662,7 @@ def admin_menu():
     layout = [("", ["/admin/alerts", "/admin/deposits", "/admin/withdrawals", "/admin/requests", "/admin/users", "/admin/tickets", "/admin/kyc"]),
               ("💸 কমিশন, VIP ও রেফারেল", ["/admin/commission", "/admin/vip", "/admin/pool", "/admin/referrals", "/admin/referral-rewards"]),
               ("📊 রিপোর্ট ও হিসাব", ["/admin/reports", "/admin/reconcile", "/admin/audit"]),
-              ("📝 কনটেন্ট ও পেমেন্ট নম্বর", ["/admin/payment-numbers", "/admin/notices", "/admin/content"]),
+              ("📝 কনটেন্ট ও পেমেন্ট নম্বর", ["/admin/payment-numbers", "/admin/notices", "/admin/content", "/admin/logos"]),
               ("⚙️ সিস্টেম ও নিরাপত্তা", ["/admin/staff", "/admin/settings", "/admin/settings?open=security", "/admin/profile"])]
     groups, used = [], set()
     for title, keys in layout:
