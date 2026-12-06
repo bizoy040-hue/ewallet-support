@@ -2197,8 +2197,8 @@ LOGO_CSS = """<style>
 .svc{padding:12px 14px}.svc-h{margin:0 0 8px;font-size:14px;font-weight:800;letter-spacing:.2px;color:var(--bt)}
 .svc-row{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding:2px 1px 6px;scrollbar-width:thin;scrollbar-color:#D4AF37 transparent}
 .svc-row::-webkit-scrollbar{height:4px}.svc-row::-webkit-scrollbar-thumb{background:#D4AF37;border-radius:4px}
-.svc-i{flex:0 0 1.5cm;width:1.5cm;height:1cm;box-sizing:border-box;padding:2px;display:flex;align-items:center;justify-content:center;background:#FFFFFF;border:1px solid #EAE3D3;border-radius:6px;box-shadow:0 1px 2px #6B5A2A14;overflow:hidden}
-.svc-i img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.svc-i{flex:0 0 1.5cm;width:1.5cm;height:1cm;box-sizing:border-box;padding:0;display:block;background:#FFFFFF;border:1px solid #EAE3D3;border-radius:8px;box-shadow:0 3px 8px -2px #6B5A2A47,0 1px 2px #6B5A2A1F;overflow:hidden}
+.svc-i img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
 .lg-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lg-row .svc-i{flex:0 0 1.5cm}
 .lg-row.off .svc-i{opacity:.4}.lg-act{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-left:auto}
 .lg-act form{margin:0;display:inline-flex;gap:6px;align-items:center}.lg-act button{width:auto;padding:6px 10px;font-size:13px}
