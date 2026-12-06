@@ -5547,24 +5547,148 @@ def api_notif_read():
     return jsonify(unread=bd.get("*", 0), badges=bd)
 
 
+# ---- compact, Gmail-style list for /admin/alerts. Display only: how alerts are generated, stored and counted is unchanged.
+_ALERT_SVG = {
+    "deposit": '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/>',
+    "withdraw": '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19h14"/>',
+    "approved": '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+    "rejected": '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+    "referral": '<circle cx="9" cy="8" r="3"/><path d="M3 19c0-3.5 3-5 6-5s6 1.5 6 5M19 8v6M16 11h6"/>',
+    "commission": '<circle cx="12" cy="12" r="9"/><path d="M9 15l6-6"/><circle cx="9.5" cy="9.5" r="1"/><circle cx="14.5" cy="14.5" r="1"/>',
+    "member": '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3.5-6 7-6s7 2 7 6"/>',
+    "other": '<path d="M6 16v-5a6 6 0 0112 0v5l1.5 2h-15zM10 20a2 2 0 004 0"/>',
+}
+_ALERT_LABEL = {"deposit": "ডিপোজিট রিকোয়েস্ট", "withdraw": "উইথড্র রিকোয়েস্ট", "approved": "ক্লায়েন্ট অনুরোধ অনুমোদিত",
+                "rejected": "ক্লায়েন্ট অনুরোধ বাতিল", "referral": "রেফারেল", "commission": "কমিশন",
+                "member": "নতুন মেম্বার", "other": "নোটিফিকেশন"}
+_A_MID = re.compile(r"(?<![\w])#([A-Za-z0-9-]+)")
+_A_ORD = re.compile(r"Order\s+([A-Za-z0-9_-]+)")
+_A_AMT = re.compile(r"(ফি\s*)?৳\s*([\d,]+(?:\.\d+)?)")
+_A_NAME = re.compile(r"^#[A-Za-z0-9-]+\s+([^—(]+?)\s*(?:—|\()")
+_A_PAR = re.compile(r"\(([^()]*)\)")
+
+
+def _alert_kind(title, body, link):
+    """Which of the display categories an existing alert belongs to (from its stored title / body / link; nothing is written)."""
+    t, b, l = title or "", body or "", link or ""
+    if "ক্লায়েন্ট অনুরোধ" in t:
+        return "approved" if "অনুমোদন" in t else "rejected"
+    if "ইউজার অনুরোধ বাতিল" in t:
+        return "rejected"
+    if "নতুন ইউজার" in t:
+        return "member"
+    if "রেফারেল" in t or l.startswith("/admin/referrals"):
+        return "referral"
+    if "কমিশন" in t or l.startswith("/admin/commission"):
+        return "commission"
+    if l.startswith("/admin/withdrawals") or "উইথড্র" in t:
+        return "withdraw"
+    if l.startswith("/admin/deposits") or "ডিপোজিট" in t:
+        return "deposit"
+    if "অনুরোধ জমা" in t:
+        return "withdraw" if "উইথড্র" in b else ("deposit" if "ডিপোজিট" in b else "other")
+    return "other"
+
+
+def _alert_item(a):
+    """Row data for one alert: category + the member / amount / order / method found in the alert's own text."""
+    body, link = a["body"] or "", a["link"] or ""
+    k = _alert_kind(a["title"], body, link)
+    m = _A_MID.search(body)
+    n = _A_NAME.match(body)
+    o = _A_ORD.search(body)
+    am = _A_AMT.search(body)
+    pm = _A_PAR.search(body) if link.startswith(("/admin/deposits", "/admin/withdrawals")) else None
+    name = n.group(1).strip() if n and not n.group(1).startswith("Order") else ""
+    if k == "other":  # no fixed layout for these (tickets, KYC, VIP, pool ...): show the alert's own text so nothing is lost
+        m = n = o = am = pm = None
+        name = ""
+    return dict(id=a["id"], title=a["title"], created=str(a["created"] or "")[:16], read=bool(a["rd"]), kind=k,
+                label=_ALERT_LABEL[k], svg=_ALERT_SVG[k], mid=m.group(1) if m else "", name=name,
+                amt=("%s৳%s" % ("ফি " if am.group(1) else "", am.group(2))) if am else "",
+                order=o.group(1) if o else "", method=pm.group(1).strip() if pm else "",
+                text=body if k == "other" else "")
+
+
+def _alert_visible(u, i):
+    f, pa = _alert_filter(u)
+    return q1("SELECT 1 FROM admin_alerts a WHERE a.id=? AND %s AND a.created>=?" % f, [i] + pa + [u["created"] or ""])
+
+
+def _alert_reply(u):
+    """JSON (fresh unread counts) for the list's fetch calls; a plain redirect back to the list otherwise."""
+    g.pop("_nb", None)
+    if request.headers.get("X-Requested-With") == "fetch":
+        bd = notif_badges()
+        return jsonify(ok=True, unread=bd.get("*", 0), badges=bd)
+    return redirect("/admin/alerts")
+
+
 @app.route("/admin/alerts")
 @staff_required()
 def admin_alerts():
     u = me()
     f, pa = _alert_filter(u)
+    # a deleted alert is hidden for the staff member who deleted it only: marker row (alert_id, -admin_id) in the existing read table
     rows = qa("SELECT a.*, EXISTS(SELECT 1 FROM admin_alert_reads r WHERE r.alert_id=a.id AND r.admin_id=?) AS rd "
-              "FROM admin_alerts a WHERE %s AND a.created>=? ORDER BY a.id DESC LIMIT 60" % f,
-              [u["id"]] + pa + [u["created"] or ""])
-    return page("""<div class="card"><h2>নোটিফিকেশন</h2><div class="row">
-<form method="post" action="/admin/alerts/readall"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button class="btn sm s" style="width:100%">✔ সব পঠিত করুন</button></form>
-<button type="button" class="btn sm s" onclick="setSnd(!sndOn())">🔊 সাউন্ড: <span id="sndv"></span></button>
-<button type="button" class="btn sm s" onclick="enableBrowserNotif()">📲 ব্রাউজার: <span id="bnv"></span></button></div></div>
-{% if not rows %}<div class="card empty">কোনো নোটিফিকেশন নেই</div>{% endif %}
-<div id="nlist" data-csrf="{{csrf_token}}">{% for a in rows %}<div class="card {{'' if a['rd'] else 'new'}}"{% if not a['rd'] %} data-nid="{{a['id']}}"{% endif %}><b>{{a['title']}}</b>{% if not a['rd'] %} <span class="pill pending">নতুন</span>{% endif %}
-<div>{{a['body']}}</div><div class="k">{{a['created'][:16]}}</div>
-<form method="post" action="/admin/alerts/{{a['id']}}/open" style="margin-top:8px"><input type="hidden" name="_csrf" value="{{csrf_token}}">
-<button class="btn sm">{{'খুলুন' if a['link'] else 'পঠিত করুন'}}</button></form></div>{% endfor %}</div>
-<script>(function(){function go(){if(typeof autoRead==='function')autoRead();else setTimeout(go,50)}go()})()</script>""", active="/admin/alerts", rows=rows)
+              "FROM admin_alerts a WHERE %s AND a.created>=? AND NOT EXISTS("
+              "SELECT 1 FROM admin_alert_reads h WHERE h.alert_id=a.id AND h.admin_id=?) ORDER BY a.id DESC LIMIT 100" % f,
+              [u["id"]] + pa + [u["created"] or "", -u["id"]])
+    items = [_alert_item(a) for a in rows]
+    return page("""<style>
+.nh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;margin-bottom:10px}
+.nh h2{margin:0;font-size:16px;flex:1;display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
+.nh .cn{font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--b);color:#121212}.nh .cn.z{background:var(--ln);color:var(--mut)}
+.nh form{margin:0}
+.nh button,.nl button{background:none;box-shadow:none;border-radius:0;padding:0;margin:0;color:inherit;font:inherit;font-weight:inherit;text-align:left;display:block;transform:none}
+.nh .tb{border:1px solid var(--ln);border-radius:8px;padding:4px 7px;font-size:11.5px;font-weight:600;color:var(--tx);background:var(--tint);white-space:nowrap}
+.card.nl{padding:0;overflow:hidden;border-radius:14px;margin-bottom:10px}
+.nr{display:flex;align-items:center;gap:8px;margin:0;padding:7px 8px 7px 9px;border-bottom:1px solid var(--ln);border-left:3px solid transparent}
+.nr:last-child{border-bottom:0}.nr:hover{background:var(--tint)}
+.nr.un{background:#D4AF3717;border-left-color:var(--b)}
+.nr-main{flex:1;min-width:0;display:flex!important;align-items:center;gap:9px;cursor:pointer}
+.ni{flex:none;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--cb);color:var(--c)}
+.ni svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nc-deposit{--c:#16A34A;--cb:#16A34A24}.nc-withdraw{--c:#DC2626;--cb:#DC262624}.nc-approved{--c:#2563EB;--cb:#2563EB24}
+.nc-rejected{--c:#B91C1C;--cb:#B91C1C24}.nc-referral{--c:#7C3AED;--cb:#7C3AED24}.nc-commission{--c:#EA580C;--cb:#EA580C24}
+.nc-member{--c:#0D9488;--cb:#0D948824}.nc-other{--c:#A8861C;--cb:#D4AF3733}
+.nb{min-width:0;flex:1}
+.nt{font-size:13.5px;line-height:1.3;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.nr.un .nt{font-weight:700}
+.nr.un .nt:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--b);margin-right:5px;vertical-align:middle}
+.nm{display:flex;flex-wrap:wrap;gap:1px 8px;font-size:11.5px;line-height:1.35;color:var(--mut);margin-top:1px}
+.nm b{color:var(--tx);font-weight:600}.nm .tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.nm .nn{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nx{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.nx .nd{font-size:10.5px;color:var(--mut);white-space:nowrap}
+.nx .ab{display:flex;gap:2px}
+.nx .ab button{width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:var(--mut);cursor:pointer}
+.nx .ab button:hover{background:var(--ln);color:var(--tx)}
+.nx .ab svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.nx .ab button.arm{background:#DC2626;color:#fff}
+.nr .i-read{display:none}.nr.un .i-read{display:block}.nr.un .i-unread{display:none}
+.ne{text-align:center;color:var(--mut);padding:18px 10px;font-size:14px}
+</style>
+<div class="card nh"><h2>নোটিফিকেশন <span class="cn{{'' if unread else ' z'}}" title="অপঠিত"><span id="ncnt">{{unread}}</span></span></h2>
+<form method="post" action="/admin/alerts/readall"><input type="hidden" name="_csrf" value="{{csrf_token}}"><button class="tb" title="সব পঠিত করুন">✔ সব পঠিত</button></form>
+<button type="button" class="tb" onclick="setSnd(!sndOn())" title="সাউন্ড">🔊 <span id="sndv"></span></button>
+<button type="button" class="tb" onclick="enableBrowserNotif()" title="ব্রাউজার নোটিফিকেশন">📲 <span id="bnv"></span></button></div>
+{% if not items %}<div class="card empty">কোনো নোটিফিকেশন নেই</div>{% endif %}
+<div id="nlist" class="card nl" data-csrf="{{csrf_token}}"{% if not items %} hidden{% endif %}>{% for a in items %}<form method="post" class="nr nc-{{a.kind}}{{'' if a.read else ' un'}}" data-id="{{a.id}}"><input type="hidden" name="_csrf" value="{{csrf_token}}">
+<button type="submit" class="nr-main" formaction="/admin/alerts/{{a.id}}/open" title="{{a.label}}"><span class="ni"><svg viewBox="0 0 24 24" aria-hidden="true">{{a.svg|safe}}</svg></span><span class="nb"><span class="nt" style="display:block">{{a.title}}</span>
+<span class="nm">{% if a.mid %}<b>#{{a.mid}}</b>{% endif %}{% if a.name %}<span class="nn">{{a.name}}</span>{% endif %}{% if a.amt %}<b>{{a.amt}}</b>{% endif %}{% if a.order %}<span>{{a.order}}</span>{% endif %}{% if a.method %}<span>{{a.method}}</span>{% endif %}{% if a.text %}<span class="tx">{{a.text}}</span>{% endif %}</span></span></button>
+<span class="nx"><span class="nd">{{a.created}}</span><span class="ab">
+<button type="submit" formaction="/admin/alerts/{{a.id}}/toggle" data-act="toggle" title="পঠিত / অপঠিত"><svg class="i-read" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6v9a1 1 0 01-1 1H4a1 1 0 01-1-1z"/><path d="M3 10l9 6 9-6"/></svg><svg class="i-unread" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></button>
+<button type="submit" formaction="/admin/alerts/{{a.id}}/delete" data-act="delete" title="মুছুন (আবার চাপুন)"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span></span></form>{% endfor %}</div>
+<script>(function(){var box=document.getElementById('nlist');if(!box)return;var cnt=document.getElementById('ncnt');
+function done(j){if(typeof applyBadges==='function')applyBadges(j);if(cnt){cnt.textContent=j.unread;cnt.parentNode.classList.toggle('z',!j.unread)}}
+function call(url,extra,ok){var b=new URLSearchParams();b.set('_csrf',box.dataset.csrf);for(var k in extra)b.set(k,extra[k]);
+ fetch(url,{method:'POST',body:b,credentials:'same-origin',headers:{'X-Requested-With':'fetch','X-CSRF':box.dataset.csrf}}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j){location.reload();return}done(j);ok()}).catch(function(){location.reload()})}
+box.addEventListener('click',function(e){var bt=e.target.closest('[data-act]');if(!bt)return;e.preventDefault();var row=bt.closest('.nr'),id=row.dataset.id;
+ if(bt.dataset.act==='toggle'){var un=row.classList.contains('un');call('/admin/alerts/'+id+'/toggle',{to:un?'read':'unread'},function(){row.classList.toggle('un',!un)})}
+ else{if(bt.dataset.arm!=='1'){bt.dataset.arm='1';bt.classList.add('arm');setTimeout(function(){bt.dataset.arm='';bt.classList.remove('arm')},3000);return}
+  call('/admin/alerts/'+id+'/delete',{},function(){row.parentNode.removeChild(row);if(!box.querySelector('.nr')){box.hidden=true;var d=document.createElement('div');d.className='card empty';d.textContent='কোনো নোটিফিকেশন নেই';box.parentNode.insertBefore(d,box)}})}});
+})()</script>""", active="/admin/alerts", items=items, unread=admin_unread(u))
 
 
 @app.route("/admin/alerts/readall", methods=["POST"])
@@ -5587,6 +5711,36 @@ def admin_alert_open(i):
     db().execute("INSERT OR IGNORE INTO admin_alert_reads(alert_id,admin_id) VALUES(?,?)", (i, u["id"]))
     link = a["link"] or ""
     return redirect(link if link.startswith("/admin") else "/admin/alerts")
+
+
+@app.route("/admin/alerts/<int:i>/toggle", methods=["POST"])
+@staff_required()
+def admin_alert_toggle(i):
+    """Mark ONE alert read / unread for the signed-in staff member only (their own row in admin_alert_reads)."""
+    u = me()
+    if not _alert_visible(u, i):
+        abort(404)
+    to = request.form.get("to", "")
+    now_read = bool(q1("SELECT 1 FROM admin_alert_reads WHERE alert_id=? AND admin_id=?", (i, u["id"])))
+    want = (to == "read") if to in ("read", "unread") else (not now_read)
+    if want:
+        db().execute("INSERT OR IGNORE INTO admin_alert_reads(alert_id,admin_id) VALUES(?,?)", (i, u["id"]))
+    else:
+        db().execute("DELETE FROM admin_alert_reads WHERE alert_id=? AND admin_id=?", (i, u["id"]))
+    return _alert_reply(u)
+
+
+@app.route("/admin/alerts/<int:i>/delete", methods=["POST"])
+@staff_required()
+def admin_alert_delete(i):
+    """Removes ONE alert from the signed-in staff member's list. It stays for the other staff and the alert itself is not deleted:
+    it is marked read for this staff member and hidden by a marker row (alert_id, -admin_id) in the existing admin_alert_reads table."""
+    u = me()
+    if not _alert_visible(u, i):
+        abort(404)
+    db().execute("INSERT OR IGNORE INTO admin_alert_reads(alert_id,admin_id) VALUES(?,?)", (i, u["id"]))
+    db().execute("INSERT OR IGNORE INTO admin_alert_reads(alert_id,admin_id) VALUES(?,?)", (i, -u["id"]))
+    return _alert_reply(u)
 
 
 # ---------------------------------------------------------------- payment numbers (user)
