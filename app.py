@@ -2204,7 +2204,7 @@ LOGO_CSS = """<style>
 .lg-act form{margin:0;display:inline-flex;gap:6px;align-items:center}.lg-act button{width:auto;padding:6px 10px;font-size:13px}
 .lg-act input[type=file]{width:170px;max-width:100%;font-size:12px;padding:4px}
 </style>"""
-SVC_HOME_TPL = ("{% if svc_logos %}" + LOGO_CSS + """<div class="card svc"><h3 class="svc-h">We're Providing Service</h3>
+SVC_HOME_TPL = ("{% if svc_logos %}" + LOGO_CSS + """<div class="card svc"><h3 class="svc-h">We're Providing Service to</h3>
 <div class="svc-row">{% for l in svc_logos %}<div class="svc-i"><img src="/logo/{{l['file']}}" alt="Service logo" loading="lazy" decoding="async"></div>{% endfor %}</div></div>{% endif %}""")
 
 
@@ -2261,7 +2261,7 @@ def logo_file(name):
 @staff_required("notices")
 def admin_logos():
     rows = qa("SELECT id,file,active FROM service_logos ORDER BY sort_order, id")
-    return page(LOGO_CSS + """<div class="card"><h2>🏢 We're Providing Service — লোগো</h2>
+    return page(LOGO_CSS + """<div class="card"><h2>🏢 We're Providing Service to — লোগো</h2>
 <p class="k">এখানে আপলোড করা সক্রিয় লোগো ইউজার হোমপেজের একদম নিচে স্বয়ংক্রিয়ভাবে দেখাবে। কোনো লোগো না থাকলে বা সব নিষ্ক্রিয় থাকলে অংশটি লুকিয়ে থাকবে।</p>
 <form method="post" action="/admin/logos/upload" enctype="multipart/form-data" id="lgup"><input type="hidden" name="_csrf" value="{{csrf_token}}">
 <label>লোগো আপলোড (একসঙ্গে একাধিক বাছাই করা যাবে — PNG, JPG, JPEG, WebP; প্রতিটি সর্বোচ্চ ২ MB, মোট ৫ MB-এর মধ্যে)</label>
